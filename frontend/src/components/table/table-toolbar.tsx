@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, X } from "lucide-react";
+import { CalendarDays, X, Bookmark, Plus } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -17,7 +17,6 @@ import {
 } from "@/components/table/filters";
 import { useEffect, useState } from "react";
 import { useModal } from "@/context/modal-context";
-import { config } from "@/config";
 
 export function TableToolbar() {
   const { filters, setFilters } = useRecipes();
@@ -42,19 +41,29 @@ export function TableToolbar() {
     filters.difficulty?.length ||
     filters.mealTypes?.length ||
     filters.dietaryPreferences?.length ||
-    filters.cookTime?.length;
+    filters.cookTime?.length ||
+    filters.isBookmarked;
 
   const handleReset = () => {
     setSearchValue("");
     setFilters((prev) => ({
       page: 1,
       limit: prev.limit,
+      isBookmarked: undefined,
+    }));
+  };
+
+  const toggleBookmarkFilter = () => {
+    setFilters((prev) => ({
+      ...prev,
+      page: 1,
+      isBookmarked: !prev.isBookmarked ? true : undefined,
     }));
   };
 
   return (
     <div className="flex items-center justify-between gap-4 flex-wrap">
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 items-center">
         <TableFilter title="Cuisine" filterKey="cuisine" options={cuisines} />
 
         <TableFilter
@@ -81,6 +90,15 @@ export function TableToolbar() {
           options={dietaryPreferences}
         />
 
+        <Button
+          variant={filters.isBookmarked ? "default" : "outline"}
+          size="sm"
+          onClick={toggleBookmarkFilter}
+          className="h-8 cursor-pointer gap-1.5"
+        >
+          <Bookmark className={`size-4 ${filters.isBookmarked ? "fill-current" : ""}`} />
+        </Button>
+
         {hasActiveFilters && (
           <Button
             variant="ghost"
@@ -104,18 +122,10 @@ export function TableToolbar() {
         <ThemeToggle />
         <Button
           size="sm"
-          variant="outline"
-          className="border-input cursor-pointer"
-          onClick={() => onOpen("generateMealPlan")}
-        >
-          <CalendarDays className="h-5 w-5" />
-        </Button>
-        <Button
-          size="sm"
           className="cursor-pointer"
           onClick={() => onOpen("createRecipe")}
         >
-          Create Recipe
+            <Plus className="size-4" />
         </Button>
       </div>
     </div>

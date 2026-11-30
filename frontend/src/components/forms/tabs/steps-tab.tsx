@@ -23,11 +23,6 @@ const StepsTab = ({
   return (
     <TabsContent value="steps" className="flex-1 min-h-0 overflow-y-auto">
       <div className="space-y-4 py-3">
-        <div className="flex flex-row justify-between">
-          <Button size="sm" type="button" onClick={onAddStep}>
-            Add Step
-          </Button>
-        </div>
         {steps.map((_, index) => (
           <div key={index} className="space-y-2 rounded-md border p-3">
             <div className="flex gap-3">
@@ -47,6 +42,11 @@ const StepsTab = ({
             </div>
           </div>
         ))}
+        <div className="flex flex-row justify-between">
+          <Button size="sm" type="button" onClick={onAddStep}>
+            Add Step
+          </Button>
+        </div>
       </div>
     </TabsContent>
   );

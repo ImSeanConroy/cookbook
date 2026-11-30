@@ -97,7 +97,7 @@ recipeRoutes.post("/", requireAuth, createRecipeController);
  *             schema:
  *               $ref: '#/components/schemas/RecipeListResponse'
  */
-recipeRoutes.get("/", getAllRecipesController);
+recipeRoutes.get("/", requireAuth, getAllRecipesController);
 
 /**
  * @openapi
@@ -120,7 +120,7 @@ recipeRoutes.get("/", getAllRecipesController);
  *             schema:
  *               $ref: '#/components/schemas/RecipeMutationResponse'
  */
-recipeRoutes.get("/:id", getRecipeByIdController);
+recipeRoutes.get("/:id", requireAuth, getRecipeByIdController);
 
 /**
  * @openapi

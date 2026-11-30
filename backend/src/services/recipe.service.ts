@@ -9,6 +9,7 @@ import { BadRequestException, NotFoundException } from "../utils/app-error";
 import * as RecipeRepo from "../repositories/recipe.repository";
 import * as IngredientRepo from "../repositories/ingredient.repository";
 import * as StepRepo from "../repositories/step.repository";
+import * as BookmarkRepo from "../repositories/bookmark.repository";
 import { toRecipeResponse } from "../utils/to-recipe-response";
 import { toRecipeEntity } from "../utils/to-recipe-entity";
 import { logger } from "../common/config/logger.config";
@@ -21,6 +22,7 @@ import { logger } from "../common/config/logger.config";
  * @throws BadRequestException if creation fails
  */
 export const createRecipeService = async (
+  userId: string,
   body: RecipeInput
 ): Promise<RecipeResponse> => {
   const startTime = Date.now();
@@ -77,6 +79,7 @@ export const createRecipeService = async (
     ...newRecipe,
     ingredients: newIngredients,
     steps: newSteps.map((s) => s.instruction),
+    bookmarked: false,
   });
 
   const duration = Date.now() - startTime;
@@ -98,6 +101,7 @@ export const createRecipeService = async (
  * @throws NotFoundException if the recipe or related data is not found
  */
 export const getRecipeByIdService = async (
+  userId: string,
   recipeId: string,
 ): Promise<RecipeResponse> => {
   const recipe = await RecipeRepo.findById(recipeId);
@@ -122,8 +126,15 @@ export const getRecipeByIdService = async (
     throw new NotFoundException("Ingredients or steps not found");
   }
 
+  let bookmarked = false;
+  if (userId) {
+    const bookmark = await BookmarkRepo.findByUserAndRecipeId(userId, recipeId);
+    bookmarked = !!bookmark;
+  }
+
   return toRecipeResponse({
     ...recipe,
+    bookmarked,
     ingredients,
     steps: steps.map((s) => s.instruction),
   });
@@ -135,7 +146,7 @@ export const getRecipeByIdService = async (
  * @param page - Page number (default 1)
  * @param limit - Number of results per page (default 12)
  * @param query - Optional search text
- * @param filters - Optional filters: difficulty, cuisine, cookTime, sortBy
+ * @param filters - Optional filters: difficulty, cuisine, cookTime, sortBy, isBookmarked
  * @returns Paginated recipes with metadata
  */
 export const getAllRecipesService = async (
@@ -149,9 +160,13 @@ export const getAllRecipesService = async (
     dietaryPreferences?: string[];
     cookTime?: string[];
     sortBy?: string;
+    isBookmarked?: boolean;
   },
+  userId?: string
 ) => {
   const offset = (page - 1) * limit;
+
+  console.log("USER ID IN SERVICE:", userId, "IS BOOKMARKED:", filters?.isBookmarked);
 
   const [recipes, totalItems] = await Promise.all([
     RecipeRepo.getAll({
@@ -164,6 +179,8 @@ export const getAllRecipesService = async (
       sortBy: filters?.sortBy,
       mealTypes: filters?.mealTypes,
       dietaryPreferences: filters?.dietaryPreferences,
+      userId: userId,
+      isBookmarked: filters?.isBookmarked,
     }),
     RecipeRepo.getCount({
       queryText: query,
@@ -172,6 +189,8 @@ export const getAllRecipesService = async (
       cookTime: filters?.cookTime,
       mealTypes: filters?.mealTypes,
       dietaryPreferences: filters?.dietaryPreferences,
+      userId: userId,
+      isBookmarked: filters?.isBookmarked,
     }),
   ]);
 
@@ -196,7 +215,8 @@ export const getAllRecipesService = async (
  */
 export const updateRecipeService = async (
   recipeId: string,
-  body: UpdateRecipeInput
+  body: UpdateRecipeInput,
+  userId: string,
 ): Promise<RecipeResponse> => {
   const startTime = Date.now();
 
@@ -285,10 +305,17 @@ export const updateRecipeService = async (
       })()
     : await StepRepo.findByRecipeId(recipeId);
 
+  let bookmarked = false;
+  if (userId) {
+    const bookmark = await BookmarkRepo.findByUserAndRecipeId(userId, recipeId);
+    bookmarked = !!bookmark;
+  }
+
   const result = toRecipeResponse({
     ...updatedRecipe,
     ingredients: updatedIngredients,
     steps: updatedSteps.map((s) => s.instruction),
+    bookmarked,
   });
 
   const duration = Date.now() - startTime;

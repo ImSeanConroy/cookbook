@@ -1,7 +1,7 @@
 import dotenv from "dotenv";
 dotenv.config();
 
-import connectDatabase from "../common/config/database.config";
+import connectDatabase, { query } from "../common/config/database.config";
 import { logger } from "../common/config/logger.config";
 import { recipes } from "../data/recipe.data";
 import { createRecipeService } from "../services/recipe.service";
@@ -24,9 +24,17 @@ async function seedRecipes(): Promise<void> {
     // Connect to the database
     await connectDatabase();
 
+    const users = await query<{ id: string }>(`SELECT id FROM "user" LIMIT 1`);
+    if (users.length === 0) {
+      throw new Error(
+        "No users found in the database. Seed users first before seeding recipes."
+      );
+    }
+    const seedUserId = users[0].id;
+
     // Iterate and create recipes
     for (const recipe of recipes) {
-      const result = await createRecipeService(recipe);
+      const result = await createRecipeService(seedUserId, recipe);
       logger.info(`Seeded recipe: ${result.title}`, {
         context: "RecipeSeeder",
         recipeId: result.id,

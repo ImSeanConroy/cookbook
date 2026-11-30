@@ -6,6 +6,7 @@ import {
   ChevronsUpDown,
   Lock,
   LogOut,
+  CalendarDays,
   User,
 } from "lucide-react"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
@@ -20,6 +21,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { authClient } from "@/lib/auth/auth-client"
 import { useModal } from "@/context/modal-context"
+import { Button } from "../ui/button"
 
 const NavUser = () => {
   const { data: session } = authClient.useSession()
@@ -54,7 +56,7 @@ const NavUser = () => {
   }
   
     return (
-      <>
+      <Button className="px-3 py-6" variant="outline">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <div className="flex gap-3 items-center">
@@ -121,6 +123,17 @@ const NavUser = () => {
               </DropdownMenuGroup>
 
               <DropdownMenuSeparator className="bg-muted-foreground/40" />
+              <DropdownMenuGroup>
+                <DropdownMenuItem
+                  onClick={() => onOpen("generateMealPlan")}
+                  aria-label="Security Settings"
+                >
+                  <CalendarDays className="size-4" />
+                  Generate Meal Plan
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
+
+              <DropdownMenuSeparator className="bg-muted-foreground/40" />
 
               <DropdownMenuItem
                 onClick={handleSignOut}
@@ -132,7 +145,7 @@ const NavUser = () => {
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          </>
+      </Button>
     )
 }
 

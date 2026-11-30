@@ -22,6 +22,7 @@ import { config } from "@/config";
 import type { RecipeType } from "@/types/recipe";
 import { useModal } from "@/context/modal-context";
 import InfoState from "@/components/other/info-state";
+import BookmarkButton from "../other/bookmark-button";
 
 const formatIngredientAmount = (quantity: number, unit: string) => {
   const normalizedUnit = unit.trim();
@@ -49,7 +50,7 @@ const RecipeModel = () => {
     const fetchRecipe = async () => {
       setIsLoading(true);
       setError(null);
-      fetch(`${config.BASE_URL}/api/recipe/${recipe}`)
+      fetch(`${config.BASE_URL}/api/recipe/${recipe}`, { credentials: "include" })
       .then((res) => {
         if (!res.ok)
           throw new Error("We couldn’t load this recipe. Please try again.");
@@ -110,7 +111,7 @@ const RecipeModel = () => {
                   </p>
                 </div>
 
-                <div className="hidden xl:flex flex-wrap items-center gap-4 text-md text-muted-foreground">
+                <div className="hidden xl:flex flex-wrap items-center gap-3 text-md text-muted-foreground">
                   <Button variant="outline" size="sm">
                     <LucideUtensils className="h-5 w-5" />
                     {recipeData.meta.cuisine}
@@ -128,6 +129,11 @@ const RecipeModel = () => {
                     {recipeData.meta.difficulty.charAt(0).toUpperCase() +
                       recipeData.meta.difficulty.slice(1)}
                   </Button>
+                  <BookmarkButton 
+                    id={recipeData.id}
+                    bookmarked={recipeData.bookmarked}
+                    size="sm"
+                  />
                 </div>
               </div>
 
@@ -153,6 +159,10 @@ const RecipeModel = () => {
                   {recipeData.meta.difficulty.charAt(0).toUpperCase() +
                     recipeData.meta.difficulty.slice(1)}
                 </Button>
+                  <BookmarkButton 
+                    id={recipeData.id}
+                    bookmarked={recipeData.bookmarked}
+                  />
               </div>
             </DialogHeader>
 

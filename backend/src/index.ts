@@ -11,6 +11,7 @@ import { toNodeHandler } from "better-auth/node";
 
 import { auth } from "./lib/auth/auth";
 import recipeRoutes from "./routes/recipe.route";
+import bookmarkRoutes from "./routes/bookmark.route";
 import systemRoutes from "./routes/system.route";
 import mealPlanRoutes from "./routes/meal-plan.route";
 import { logger } from "./common/config/logger.config";
@@ -61,6 +62,7 @@ registerSwagger(app);
 
 app.use(`${BASE_PATH}/status`, systemRoutes);
 app.use(`${BASE_PATH}/recipe`, recipeRoutes);
+app.use(`${BASE_PATH}/bookmark`, bookmarkRoutes);
 app.use(`${BASE_PATH}/meal-plan`, mealPlanRoutes);
 
 // ---------------------------

@@ -89,6 +89,7 @@ export interface RecipeResponse {
   media: {
     imageUrl: string;
   };
+  bookmarked: boolean;
   ingredients: Ingredient[];
   steps: string[];
   timestamps: {

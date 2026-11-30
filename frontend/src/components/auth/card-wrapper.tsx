@@ -27,7 +27,7 @@ const CardWrapper = ({
   backButtonLinkLabel,
 }: CardWrapperProps) => {
   return (
-    <Card className="w-full max-w-sm">
+    <Card className="w-full max-w-sm shadow-xs">
       <CardHeader className="pb-1">
         <CardTitle className="text-lg">{headerTitle}</CardTitle>
         <CardDescription>{headerLabel}</CardDescription>

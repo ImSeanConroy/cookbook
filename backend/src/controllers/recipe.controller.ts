@@ -21,8 +21,9 @@ import { HTTPSTATUS } from "../common/config/http.config";
 export const createRecipeController = asyncHandler(
   async (req: Request, res: Response) => {
     const body = createRecipeSchema.parse(req.body);
+    const userId = res.locals.session.user.id;
 
-    const recipe = await createRecipeService(body);
+    const recipe = await createRecipeService(userId, body);
 
     return res.status(HTTPSTATUS.OK).json({
       message: "Recipe created successfully",
@@ -37,9 +38,10 @@ export const createRecipeController = asyncHandler(
 export const updateRecipeController = asyncHandler(
   async (req: Request, res: Response) => {
     const recipeId = recipeIdSchema.parse(req.params.id);
+    const userId = res.locals.session.user.id;
     const body = updateRecipeSchema.parse(req.body);
 
-    const updatedRecipe = await updateRecipeService(recipeId, body);
+    const updatedRecipe = await updateRecipeService(recipeId, body, userId);
 
     return res.status(HTTPSTATUS.OK).json({
       message: "Recipe updated successfully",
@@ -63,7 +65,11 @@ export const getAllRecipesController = asyncHandler(
       dietaryPreferences,
       cookTime,
       sortBy,
+      isBookmarked,
     } = getAllRecipesQuerySchema.parse(req.query);
+    const userId = res.locals.session.user.id;
+
+    // console.log("USER ID IN SERVICE:", userId, "IS BOOKMARKED:", isBookmarked);
 
     const filters = {
       difficulty,
@@ -72,9 +78,10 @@ export const getAllRecipesController = asyncHandler(
       dietaryPreferences,
       cookTime,
       sortBy,
+      isBookmarked,
     };
 
-    const result = await getAllRecipesService(page, limit, query, filters);
+    const result = await getAllRecipesService(page, limit, query, filters, userId);
 
     return res.status(HTTPSTATUS.OK).json({
       message: "All recipes fetched successfully",
@@ -96,8 +103,9 @@ export const getAllRecipesController = asyncHandler(
 export const getRecipeByIdController = asyncHandler(
   async (req: Request, res: Response) => {
     const recipeId = recipeIdSchema.parse(req.params.id);
+    const userId = res.locals.session.user.id;
 
-    const recipe = await getRecipeByIdService(recipeId);
+    const recipe = await getRecipeByIdService(userId, recipeId);
 
     return res.status(HTTPSTATUS.OK).json({
       message: "Recipe fetched successfully",
