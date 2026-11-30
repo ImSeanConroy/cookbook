@@ -23,7 +23,7 @@ export function TablePagination() {
   const limit = filters.limit;
 
   return (
-    <div className="flex items-center justify-between px-2">
+    <div className="flex items-center justify-between">
       <div className="text-muted-foreground flex-1 text-sm hidden md:block">
         Showing <span className="font-medium">{(page - 1) * limit + 1}</span> –{" "}
         <span className="font-medium">
