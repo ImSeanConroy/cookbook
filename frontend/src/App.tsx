@@ -1,4 +1,4 @@
-import AppRoutes from "./routes/app-routes"
+import AppRoutes from "@/routes/app-routes";
 
 function App() {
   return (

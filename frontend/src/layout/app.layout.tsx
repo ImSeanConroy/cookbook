@@ -7,12 +7,12 @@ const AppLayout = () => {
   return (
     <RecipesProvider>
       <ModalProvider>
-      <div className="no-scrollbar border bg-background m-4 rounded-xl overflow-x-clip">
-        <div className="flex flex-col px-5 md:px-10 lg:px-10 py-5 md:pt-8 pb-10 gap-3 max-w-[1600px] mx-auto">
-          <Header />
-          <Outlet />
+        <div className="no-scrollbar border bg-background m-4 rounded-xl overflow-x-clip">
+          <div className="flex flex-col px-5 md:px-10 lg:px-10 py-5 md:pt-8 pb-10 gap-3 max-w-[1600px] mx-auto">
+            <Header />
+            <Outlet />
+          </div>
         </div>
-      </div>
       </ModalProvider>
     </RecipesProvider>
   );
