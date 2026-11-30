@@ -2,7 +2,7 @@
 import {
   LucideActivity,
   LucideClock,
-  LucideFlame,
+  Gauge,
 } from "lucide-react";
 
 import {
@@ -11,10 +11,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-
 import { Badge } from "@/components/ui/badge";
+
+import { useRecipeModal } from "@/context/recipe-modal-context";
 import { useModal } from "@/context/modal-context";
-import BookmarkButton from "@/components/other/bookmark-button";
+import BookmarkButton from "@/components/recipe/bookmark-button";
+import RecipeOptions from "./recipe-options";
 
 interface RecipeCardProps {
   id: string;
@@ -40,12 +42,13 @@ const RecipeCard = ({
   calories,
   bookmarked,
 }: RecipeCardProps) => {
-  const { onOpen } = useModal();
+  const { onOpen } = useRecipeModal();
+  const { onOpen: onModelOpen } = useModal();
 
   return (
     <Card
       className="rounded-lg relative mx-auto w-full max-w-sm pt-0 shadow-xs pb-5 gap-5 cursor-pointer group"
-      onClick={() => onOpen("showRecipe", { recipeId: id })}
+      onClick={() => onOpen({ recipeId: id })}
     >
       <div className="relative">
 
@@ -56,17 +59,16 @@ const RecipeCard = ({
           </Badge>
         </div>
 
-          <div
-      className={`absolute top-0 right-0 z-50 p-3 transition-all duration-200 ${
-        bookmarked
-          ? "opacity-100 visible"
-          : "opacity-0 invisible group-hover:opacity-100 group-hover:visible"
-      }`}
-    >
-        <BookmarkButton
-          id={id}
-          bookmarked={bookmarked}
-        />
+        <div
+          className={`absolute top-0 right-0 z-50 p-3 transition-all duration-200 ${bookmarked
+            ? "opacity-100 visible"
+            : "opacity-0 invisible group-hover:opacity-100 group-hover:visible"
+            }`}
+        >
+          <BookmarkButton
+            id={id}
+            bookmarked={bookmarked}
+          />
         </div>
 
         {/* Recipe image */}
@@ -86,26 +88,28 @@ const RecipeCard = ({
           {subtitle}
         </CardDescription>
 
-        <div className="mt-1 flex items-center gap-4 text-xs text-muted-foreground">
+        <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground justify-between">
 
-          <div className="flex items-center gap-1">
-            <LucideClock className="h-3 w-3" />
-            <span>{cookTime} minutes</span>
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1">
+              <LucideClock className="h-3 w-3" />
+              <span>{cookTime} minutes</span>
+            </div>
+
+            <div className="flex items-center gap-1">
+              <LucideActivity className="h-3 w-3" />
+              <span>{calories} cals</span>
+            </div>
+
+            <div className="flex items-center gap-1">
+              <Gauge className="h-3 w-3" />
+              <span>
+                {difficulty.charAt(0).toUpperCase() +
+                  difficulty.slice(1)}
+              </span>
+            </div>
           </div>
-
-          <div className="flex items-center gap-1">
-            <LucideActivity className="h-3 w-3" />
-            <span>{calories} cals</span>
-          </div>
-
-          <div className="flex items-center gap-1">
-            <LucideFlame className="h-3 w-3" />
-            <span>
-              {difficulty.charAt(0).toUpperCase() +
-                difficulty.slice(1)}
-            </span>
-          </div>
-
+          <RecipeOptions recipeId={id} recipeTitle={title} borderHidden />
         </div>
       </CardHeader>
     </Card>

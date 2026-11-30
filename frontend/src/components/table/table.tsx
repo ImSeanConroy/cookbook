@@ -1,6 +1,6 @@
 "use client";
 
-import RecipeCard from "@/components/other/recipe-card";
+import RecipeCard from "@/components/recipe/recipe-card";
 import { useRecipes } from "../../context/recipe-context";
 import { TableToolbar } from "./table-toolbar";
 import { TablePagination } from "./table-pagination";

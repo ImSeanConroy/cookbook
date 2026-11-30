@@ -69,8 +69,6 @@ export const getAllRecipesController = asyncHandler(
     } = getAllRecipesQuerySchema.parse(req.query);
     const userId = res.locals.session.user.id;
 
-    // console.log("USER ID IN SERVICE:", userId, "IS BOOKMARKED:", isBookmarked);
-
     const filters = {
       difficulty,
       cuisine,

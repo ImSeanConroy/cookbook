@@ -7,10 +7,10 @@ import GenerateMealPlanModal from "@/components/modals/generate-meal-plan-modal"
 export const Modals = () => {
   return (
     <>
+      <RecipeModel />
       <CreateRecipeModal />
       <EditRecipeModal />
       <DeleteRecipeModal />
-      <RecipeModel />
       <GenerateMealPlanModal />
     </>
   );

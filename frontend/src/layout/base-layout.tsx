@@ -1,6 +1,6 @@
 
 import Footer from "@/components/navigation/footer";
-import RecipeCardTemplate from "@/components/other/recipe-card-template";
+import RecipeCardTemplate from "@/components/recipe/recipe-card-template";
 import { shuffledRecipes } from "@/data/featured-recipes";
 import { Link, Outlet } from "react-router-dom";
 
