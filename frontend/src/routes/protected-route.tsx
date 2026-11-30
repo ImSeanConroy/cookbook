@@ -13,7 +13,7 @@ const ProtectedRoute = () => {
   }
 
   if (!isAuthenticated) {
-    return <Navigate to={AUTH_ROUTES.LOGIN} replace />
+    return <Navigate to={AUTH_ROUTES.LANDING} replace />
   }
 
   return (
