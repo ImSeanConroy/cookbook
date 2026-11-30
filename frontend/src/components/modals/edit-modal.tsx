@@ -77,6 +77,7 @@ const EditRecipeModal = () => {
 
       try {
         const res = await fetch(`${config.BASE_URL}/api/recipe/${recipeId}`, {
+          credentials: "include",
           signal: controller.signal,
         });
 

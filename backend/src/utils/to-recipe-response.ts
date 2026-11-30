@@ -7,6 +7,7 @@ import {
 type RecipeAggregate = RecipeEntity & {
   ingredients: Ingredient[];
   steps: string[];
+  bookmarked: boolean;
 };
 
 export const toRecipeResponse = (
@@ -40,6 +41,7 @@ export const toRecipeResponse = (
   },
   ingredients: recipe.ingredients,
   steps: recipe.steps,
+  bookmarked: recipe.bookmarked,
   timestamps: {
     createdAt: recipe.createdAt,
     updatedAt: recipe.updatedAt,

@@ -369,4 +369,8 @@ export const getAllRecipesQuerySchema = z.object({
     .optional()
     .transform((val) => (val ? val.split(",") : undefined)),
   sortBy: z.string().optional().default("newest"),
+  isBookmarked: z
+    .string()
+    .optional()
+    .transform((val) => val === "true"),
 });

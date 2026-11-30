@@ -14,6 +14,7 @@ type Filters = {
   mealTypes?: string[];
   dietaryPreferences?: string[];
   cookTime?: string[];
+  isBookmarked?: boolean;
 };
 
 type RecipesContextType = {
@@ -62,10 +63,10 @@ export const RecipesProvider = ({ children }: { children: ReactNode }) => {
         }
       });
 
-      const res = await fetch(
-        `${config.BASE_URL}/api/recipe?${params.toString()}`,
-        signal ? { signal } : undefined,
-      );
+      const res = await fetch(`${config.BASE_URL}/api/recipe?${params.toString()}`, {
+        credentials: "include",
+        signal: signal ? signal : undefined,
+      });
 
       if (!res.ok) throw new Error("Failed to fetch recipes");
 

@@ -41,6 +41,7 @@ export interface RecipeType {
 
   ingredients: IngredientType[];
   steps: string[];
+  bookmarked: boolean;
 
   timestamp: {
     createdAt: string;

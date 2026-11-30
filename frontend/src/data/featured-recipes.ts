@@ -1,0 +1,98 @@
+
+export const featuredRecipes = [
+  {
+    title: "Sticky Hoisin Chicken Thighs",
+    subtitle: "with Roasted Broccoli and Red Onion.",
+    imageUrl: "https://imseanconroy-cookbook-prod-images.s3.eu-central-1.amazonaws.com/hoisin-traybake.png",
+    difficulty: "Intermediate",
+    cuisine: "Asian",
+    cookTime: 45,
+    calories: 765,
+  },
+  {
+    title: "Hawaiian Inspired Bacon Cheeseburger",
+    subtitle: "with Pineapple, Sriracha and Sesame Salad.",
+    imageUrl: "https://imseanconroy-cookbook-prod-images.s3.eu-central-1.amazonaws.com/hawaiian-cheeseburger.png",
+    difficulty: "Intermediate",
+    cuisine: "American",
+    cookTime: 55,
+    calories: 1073,
+  },
+  {
+    title: "Truffled Chicken, Bacon and Mushroom Pie",
+    subtitle: "with Honey Butter Glazed Chantenay Carrots.",
+    imageUrl: "https://imseanconroy-cookbook-prod-images.s3.eu-central-1.amazonaws.com/chicken-pie.png",
+    difficulty: "Intermediate",
+    cuisine: "British",
+    cookTime: 45,
+    calories: 1205,
+  },
+  {
+    title: "Classic Carbonara",
+    subtitle: "with Crispy Bacon and Black Pepper.",
+    imageUrl: "https://imseanconroy-cookbook-prod-images.s3.eu-central-1.amazonaws.com/carbonara.png",
+    difficulty: "Beginner",
+    cuisine: "Italian",
+    cookTime: 35,
+    calories: 705,
+  },
+  {
+    title: "Homemade Pizza Dough",
+    subtitle: "with a Light, Airy Crust and Crisp Base.",
+    imageUrl: "https://imseanconroy-cookbook-prod-images.s3.eu-central-1.amazonaws.com/pizza.png",
+    difficulty: "Intermediate",
+    cuisine: "Italian",
+    cookTime: 60,
+    calories: 840,
+  },
+  {
+    title: "Panko Crusted Chicken",
+    subtitle: "with Garlic Bread and Roasted Vegetables.",
+    imageUrl: "https://imseanconroy-cookbook-prod-images.s3.eu-central-1.amazonaws.com/panko-chicken.png",
+    difficulty: "Intermediate",
+    cuisine: "British",
+    cookTime: 45,
+    calories: 865,
+  },
+  {
+    title: "Creamy Pesto Chicken Pasta",
+    subtitle: "with Basil Pesto and Tender Chicken.",
+    imageUrl: "https://imseanconroy-cookbook-prod-images.s3.eu-central-1.amazonaws.com/pesto-chicken-pasta.png",
+    difficulty: "Beginner",
+    cuisine: "Italian",
+    cookTime: 30,
+    calories: 736,
+  },
+  {
+    title: "Simple Canberry Sausages Rolls",
+    subtitle: "with Fluffy and Crispy Puff Pastry.",
+    imageUrl: "https://imseanconroy-cookbook-prod-images.s3.eu-central-1.amazonaws.com/sausage-rolls.png",
+    difficulty: "Beginner",
+    cuisine: "British",
+    cookTime: 25,
+    calories: 320,
+  },
+  {
+    title: "Classic Flapjacks",
+    subtitle: "with Golden and Crispy Edges.",
+    imageUrl: "https://imseanconroy-cookbook-prod-images.s3.eu-central-1.amazonaws.com/gemini-flapjacks.png",
+    difficulty: "Beginner",
+    cuisine: "British",
+    cookTime: 30,
+    calories: 320,
+  },
+  {
+    title: "Vanilla & Strawberry Cheesecake",
+    subtitle: "with a Strawberry Reduction and Fresh Strawberries.",
+    imageUrl: "https://imseanconroy-cookbook-prod-images.s3.eu-central-1.amazonaws.com/gemini-cheese-cake.png",
+    difficulty: "Beginner",
+    cuisine: "French",
+    cookTime: 25,
+    calories: 420,
+  },
+];
+
+
+export const shuffledRecipes = [...featuredRecipes].sort(
+  () => Math.random() - 0.5
+);

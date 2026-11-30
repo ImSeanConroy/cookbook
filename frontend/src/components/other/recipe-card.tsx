@@ -1,8 +1,8 @@
+
 import {
   LucideActivity,
   LucideClock,
   LucideFlame,
-  MoreHorizontal,
 } from "lucide-react";
 
 import {
@@ -11,19 +11,10 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuShortcut,
-  DropdownMenuTrigger,
-} from "../ui/dropdown-menu";
 
+import { Badge } from "@/components/ui/badge";
 import { useModal } from "@/context/modal-context";
-import { Button } from "@/components/ui/button";
-import { config } from "@/config";
+import BookmarkButton from "@/components/other/bookmark-button";
 
 interface RecipeCardProps {
   id: string;
@@ -35,6 +26,7 @@ interface RecipeCardProps {
   cookTime: number;
   selected?: boolean;
   calories: number;
+  bookmarked: boolean;
 }
 
 const RecipeCard = ({
@@ -46,6 +38,7 @@ const RecipeCard = ({
   cuisine,
   cookTime,
   calories,
+  bookmarked,
 }: RecipeCardProps) => {
   const { onOpen } = useModal();
 
@@ -55,79 +48,64 @@ const RecipeCard = ({
       onClick={() => onOpen("showRecipe", { recipeId: id })}
     >
       <div className="relative">
+
+        {/* Cuisine badge */}
         <div className="absolute top-0 left-0 z-50 p-3">
           <Badge variant="secondary" className="rounded-sm">
             {cuisine}
           </Badge>
         </div>
 
-        <div className="absolute top-0 right-0 z-50 p-3">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="default"
-                size="sm"
-                className="data-[state=open]:bg-muted size-8 cursor-pointer"
-              >
-                <MoreHorizontal />
-                <span className="sr-only">Open menu</span>
-              </Button>
-            </DropdownMenuTrigger>
-
-            <DropdownMenuContent align="end" className="w-40">
-              <DropdownMenuItem
-                className="cursor-pointer"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onOpen("editRecipe", { recipeId: id });
-                }}
-              >
-                Edit
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                variant="destructive"
-                className="cursor-pointer"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onOpen("deleteRecipe", {
-                    recipeId: id,
-                    recipeTitle: title,
-                  });
-                }}
-              >
-                Delete
-                <DropdownMenuShortcut>⌘⌫</DropdownMenuShortcut>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <div
+      className={`absolute top-0 right-0 z-50 p-3 transition-all duration-200 ${
+        bookmarked
+          ? "opacity-100 visible"
+          : "opacity-0 invisible group-hover:opacity-100 group-hover:visible"
+      }`}
+    >
+        <BookmarkButton
+          id={id}
+          bookmarked={bookmarked}
+        />
         </div>
 
+        {/* Recipe image */}
         <img
           src={imageUrl}
-          alt={title + " image"}
+          alt={`${title} image`}
           className="aspect-video w-full object-cover object-center rounded-t-lg bg-foreground"
         />
       </div>
 
       <CardHeader className="px-4">
-        <CardTitle className="truncate">{title}</CardTitle>
-        <CardDescription className="truncate">{subtitle}</CardDescription>
+        <CardTitle className="truncate">
+          {title}
+        </CardTitle>
+
+        <CardDescription className="truncate">
+          {subtitle}
+        </CardDescription>
+
         <div className="mt-1 flex items-center gap-4 text-xs text-muted-foreground">
+
           <div className="flex items-center gap-1">
             <LucideClock className="h-3 w-3" />
             <span>{cookTime} minutes</span>
           </div>
+
           <div className="flex items-center gap-1">
             <LucideActivity className="h-3 w-3" />
             <span>{calories} cals</span>
           </div>
+
           <div className="flex items-center gap-1">
             <LucideFlame className="h-3 w-3" />
             <span>
-              {difficulty.charAt(0).toUpperCase() + difficulty.slice(1)}
+              {difficulty.charAt(0).toUpperCase() +
+                difficulty.slice(1)}
             </span>
           </div>
+
         </div>
       </CardHeader>
     </Card>

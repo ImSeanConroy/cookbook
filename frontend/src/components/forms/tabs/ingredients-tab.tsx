@@ -31,18 +31,14 @@ const IngredientsTab = ({
   return (
     <TabsContent value="ingredients" className="flex-1 min-h-0 overflow-y-auto">
       <div className="space-y-4 py-3">
-        <div className="flex flex-row justify-between">
-          <Button type="button" size="sm" onClick={onAddIngredient}>
-            Add Ingredient
-          </Button>
-        </div>
+
 
         {ingredientFields.map((item, index) => (
           <div key={item.id} className="space-y-2 rounded-md border p-3">
             <div className="flex gap-3">
               <Input
                 placeholder="Name"
-                className="flex-2"
+                className="flex-3"
                 disabled={isLoading}
                 {...form.register(`ingredients.${index}.name`)}
               />
@@ -90,6 +86,12 @@ const IngredientsTab = ({
             </div>
           </div>
         ))}
+
+        <div className="flex flex-row justify-between">
+          <Button type="button" size="sm" onClick={onAddIngredient}>
+            Add Ingredient
+          </Button>
+        </div>
       </div>
     </TabsContent>
   );

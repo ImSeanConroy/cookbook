@@ -77,7 +77,7 @@ export const findById = async (id: string): Promise<RecipeEntity | null> => {
 /**
  * Returns the count of recipes, optionally filtered.
  *
- * @param filters - Optional filters: queryText, difficulty, cuisine, cookTime
+ * @param filters - Optional filters: queryText, difficulty, cuisine, cookTime, isBookmarked
  * @returns The total number of matching recipes
  */
 export const getCount = async ({
@@ -87,6 +87,8 @@ export const getCount = async ({
   mealTypes,
   dietaryPreferences,
   cookTime,
+  userId,
+  isBookmarked,
 }: {
   queryText?: string;
   difficulty?: string[];
@@ -94,10 +96,17 @@ export const getCount = async ({
   mealTypes?: string[];
   dietaryPreferences?: string[];
   cookTime?: string[];
+  userId?: string;
+  isBookmarked?: boolean;
 }): Promise<number> => {
-  let baseQuery = "SELECT COUNT(*) FROM recipes";
+  let baseQuery = "SELECT COUNT(DISTINCT recipes.id) FROM recipes";
   const values: unknown[] = [];
   const whereClauses: string[] = [];
+
+  if (isBookmarked && userId) {
+    values.push(userId);
+    baseQuery += ` INNER JOIN bookmarks ON recipes.id = bookmarks.recipe_id AND bookmarks.user_id = $${values.length}`;
+  }
 
   if (queryText) {
     values.push(`%${queryText}%`);
@@ -181,6 +190,8 @@ export const getAll = async ({
   dietaryPreferences,
   cookTime,
   sortBy = "newest",
+  userId,
+  isBookmarked,
 }: {
   offset?: number;
   limit?: number;
@@ -191,91 +202,163 @@ export const getAll = async ({
   dietaryPreferences?: string[];
   cookTime?: string[];
   sortBy?: string;
+  userId?: string;
+  isBookmarked?: boolean;
 }): Promise<RecipeEntity[]> => {
   const values: unknown[] = [];
+
   let baseQuery = `
-    SELECT id, title, subtitle, cook_time,
-    difficulty, cuisine, calories, image_url,
-    created_at FROM recipes
+    SELECT
+      recipes.id,
+      recipes.title,
+      recipes.subtitle,
+      recipes.cook_time,
+      recipes.difficulty,
+      recipes.cuisine,
+      recipes.calories,
+      recipes.image_url,
+      recipes.created_at,
+      ${
+        userId
+          ? `EXISTS (
+              SELECT 1
+              FROM bookmarks b
+              WHERE b.recipe_id = recipes.id
+              AND b.user_id = $1
+            )`
+          : "false"
+      } AS bookmarked
+    FROM recipes
   `;
+
+  if (userId) {
+    values.push(userId);
+  }
 
   const whereClauses: string[] = [];
 
+  // Bookmark filter
+  if (isBookmarked && userId) {
+    whereClauses.push(`
+      EXISTS (
+        SELECT 1
+        FROM bookmarks b
+        WHERE b.recipe_id = recipes.id
+        AND b.user_id = $1
+      )
+    `);
+  }
+
+  // Search filter
   if (queryText) {
     values.push(`%${queryText}%`);
-    whereClauses.push(`title ILIKE $${values.length} OR subtitle ILIKE $${values.length + 1}`);
     values.push(`%${queryText}%`);
+
+    whereClauses.push(`
+      (
+        recipes.title ILIKE $${values.length - 1}
+        OR recipes.subtitle ILIKE $${values.length}
+      )
+    `);
   }
 
+  // Difficulty filter
   if (difficulty?.length) {
     values.push(difficulty);
-    whereClauses.push(`difficulty = ANY($${values.length})`);
+    whereClauses.push(
+      `recipes.difficulty = ANY($${values.length})`
+    );
   }
 
+  // Cuisine filter
   if (cuisine?.length) {
     values.push(cuisine);
-    whereClauses.push(`cuisine = ANY($${values.length})`);
+    whereClauses.push(
+      `recipes.cuisine = ANY($${values.length})`
+    );
   }
 
+  // Meal types filter
   if (mealTypes?.length) {
     values.push(mealTypes);
-    whereClauses.push(`meal_types && $${values.length}`);
+    whereClauses.push(
+      `recipes.meal_types && $${values.length}`
+    );
   }
 
+  // Dietary preferences filter
   if (dietaryPreferences?.length) {
     values.push(dietaryPreferences);
-    whereClauses.push(`dietary_preferences && $${values.length}`);
+    whereClauses.push(
+      `recipes.dietary_preferences && $${values.length}`
+    );
   }
 
+  // Cook time filter
   if (cookTime?.length) {
     const timeConditions: string[] = [];
 
     cookTime.forEach((time) => {
       switch (time) {
         case "UNDER_15":
-          timeConditions.push("cook_time < 15");
+          timeConditions.push("recipes.cook_time < 15");
           break;
+
         case "BETWEEN_15_AND_30":
-          timeConditions.push("cook_time BETWEEN 15 AND 30");
+          timeConditions.push(
+            "recipes.cook_time BETWEEN 15 AND 30"
+          );
           break;
+
         case "BETWEEN_30_AND_60":
-          timeConditions.push("cook_time BETWEEN 30 AND 60");
+          timeConditions.push(
+            "recipes.cook_time BETWEEN 30 AND 60"
+          );
           break;
+
         case "OVER_60":
-          timeConditions.push("cook_time > 60");
+          timeConditions.push("recipes.cook_time > 60");
           break;
       }
     });
 
     if (timeConditions.length) {
-      whereClauses.push(`(${timeConditions.join(" OR ")})`);
+      whereClauses.push(
+        `(${timeConditions.join(" OR ")})`
+      );
     }
   }
 
+  // Apply WHERE conditions
   if (whereClauses.length) {
-    baseQuery += " WHERE " + whereClauses.join(" AND ");
+    baseQuery += ` WHERE ${whereClauses.join(" AND ")}`;
   }
 
   // Sorting
-  let orderClause = "ORDER BY created_at DESC";
+  let orderClause = "ORDER BY recipes.created_at DESC";
 
   switch (sortBy) {
     case "oldest":
-      orderClause = "ORDER BY created_at ASC";
+      orderClause = "ORDER BY recipes.created_at ASC";
       break;
+
     case "az":
-      orderClause = "ORDER BY title ASC";
+      orderClause = "ORDER BY recipes.title ASC";
       break;
+
     case "za":
-      orderClause = "ORDER BY title DESC";
+      orderClause = "ORDER BY recipes.title DESC";
       break;
   }
 
+  // Pagination
   values.push(limit, offset);
 
-  baseQuery += ` ${orderClause}
+  baseQuery += `
+    ${orderClause}
     LIMIT $${values.length - 1}
-    OFFSET $${values.length}`;
+    OFFSET $${values.length}
+  `;
 
   const res = await query(baseQuery, values);
 
