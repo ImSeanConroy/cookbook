@@ -1,4 +1,5 @@
 
+import Footer from "@/components/navigation/footer";
 import RecipeCardTemplate from "@/components/other/recipe-card-template";
 import { shuffledRecipes } from "@/data/featured-recipes";
 import { Link, Outlet } from "react-router-dom";
@@ -25,6 +26,8 @@ const BaseLayout = () => {
               <Outlet />
             </div>
           </main>
+          
+          <Footer />
         </div>
 
         <div className="absolute inset-0 pointer-events-none overflow-hidden">
@@ -51,6 +54,7 @@ const BaseLayout = () => {
           </div>
         </div>
       </div>
+
     </div>
   );
 };

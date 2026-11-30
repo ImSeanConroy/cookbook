@@ -40,7 +40,7 @@ export function Table() {
         </div>
       )}
 
-      <div className="mt-auto pt-4">
+      <div className="mt-auto pt-3">
         <TablePagination />
       </div>
     </div>
