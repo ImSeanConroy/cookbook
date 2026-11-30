@@ -166,8 +166,6 @@ export const getAllRecipesService = async (
 ) => {
   const offset = (page - 1) * limit;
 
-  console.log("USER ID IN SERVICE:", userId, "IS BOOKMARKED:", filters?.isBookmarked);
-
   const [recipes, totalItems] = await Promise.all([
     RecipeRepo.getAll({
       offset,

@@ -63,7 +63,7 @@ const DeleteRecipeModal = () => {
                 Deleting...
               </>
             ) : (
-              "Delete Task"
+              "Delete Recipe"
             )}
           </Button>
         </DialogFooter>

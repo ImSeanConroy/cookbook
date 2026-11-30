@@ -2,10 +2,6 @@ import { useEffect, useState } from "react";
 import {
   AlertCircle,
   Loader2,
-  LucideClock,
-  LucideFlame,
-  LucideUtensils,
-  User,
 } from "lucide-react";
 
 import {
@@ -20,9 +16,10 @@ import { Button } from "@/components/ui/button";
 
 import { config } from "@/config";
 import type { RecipeType } from "@/types/recipe";
-import { useModal } from "@/context/modal-context";
+import { useRecipeModal } from "@/context/recipe-modal-context";
 import InfoState from "@/components/other/info-state";
-import BookmarkButton from "../other/bookmark-button";
+
+import RecipeMetaRow from "../recipe/recipe-meta-row";
 
 const formatIngredientAmount = (quantity: number, unit: string) => {
   const normalizedUnit = unit.trim();
@@ -39,8 +36,8 @@ const RecipeModel = () => {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
-  const { isOpen, onClose, type, data } = useModal();
-  const isModalOpen = isOpen && type === "showRecipe";
+  const { isOpen, onClose, data } = useRecipeModal();
+  const isModalOpen = isOpen;
 
   const recipe = data?.recipeId;
 
@@ -51,20 +48,20 @@ const RecipeModel = () => {
       setIsLoading(true);
       setError(null);
       fetch(`${config.BASE_URL}/api/recipe/${recipe}`, { credentials: "include" })
-      .then((res) => {
-        if (!res.ok)
-          throw new Error("We couldn’t load this recipe. Please try again.");
-        return res.json();
-      })
-      .then((json) => {
-        setRecipeData(json.recipe);
-        setError(null);
-      })
-      .catch((err) => {
-        setError(err.message || "Something went wrong. Please try again.");
-        setRecipeData(null);
-      })
-      .finally(() => setIsLoading(false));
+        .then((res) => {
+          if (!res.ok)
+            throw new Error("We couldn’t load this recipe. Please try again.");
+          return res.json();
+        })
+        .then((json) => {
+          setRecipeData(json.recipe);
+          setError(null);
+        })
+        .catch((err) => {
+          setError(err.message || "Something went wrong. Please try again.");
+          setRecipeData(null);
+        })
+        .finally(() => setIsLoading(false));
     };
 
     fetchRecipe();
@@ -112,28 +109,7 @@ const RecipeModel = () => {
                 </div>
 
                 <div className="hidden xl:flex flex-wrap items-center gap-3 text-md text-muted-foreground">
-                  <Button variant="outline" size="sm">
-                    <LucideUtensils className="h-5 w-5" />
-                    {recipeData.meta.cuisine}
-                  </Button>
-                  <Button variant="outline" size="sm">
-                    <User className="h-5 w-5" />
-                    {recipeData.meta.servings} servings
-                  </Button>
-                  <Button variant="outline" size="sm">
-                    <LucideClock className="h-5 w-5" />
-                    {recipeData.meta.cookTime} minutes
-                  </Button>
-                  <Button variant="outline" size="sm">
-                    <LucideFlame className="h-5 w-5" />
-                    {recipeData.meta.difficulty.charAt(0).toUpperCase() +
-                      recipeData.meta.difficulty.slice(1)}
-                  </Button>
-                  <BookmarkButton 
-                    id={recipeData.id}
-                    bookmarked={recipeData.bookmarked}
-                    size="sm"
-                  />
+                  <RecipeMetaRow recipeData={recipeData} />
                 </div>
               </div>
 
@@ -142,27 +118,7 @@ const RecipeModel = () => {
               </DialogDescription>
 
               <div className="mt-4 xl:hidden flex flex-wrap items-center gap-2 text-md text-muted-foreground">
-                <Button variant="outline" size="sm">
-                  <LucideUtensils className="h-5 w-5" />
-                  {recipeData.meta.cuisine}
-                </Button>
-                <Button variant="outline" size="sm">
-                  <User className="h-5 w-5" />
-                  {recipeData.meta.servings} servings
-                </Button>
-                <Button variant="outline" size="sm">
-                  <LucideClock className="h-5 w-5" />
-                  {recipeData.meta.cookTime} minutes
-                </Button>
-                <Button variant="outline" size="sm">
-                  <LucideFlame className="h-5 w-5" />
-                  {recipeData.meta.difficulty.charAt(0).toUpperCase() +
-                    recipeData.meta.difficulty.slice(1)}
-                </Button>
-                  <BookmarkButton 
-                    id={recipeData.id}
-                    bookmarked={recipeData.bookmarked}
-                  />
+                <RecipeMetaRow recipeData={recipeData} />
               </div>
             </DialogHeader>
 
