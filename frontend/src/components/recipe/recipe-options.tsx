@@ -6,6 +6,7 @@ import {
     Pencil,
     Printer,
     Trash2,
+    Download
 } from "lucide-react";
 
 import {
@@ -46,6 +47,11 @@ const RecipeOptions = ({ recipeId, recipeTitle, borderHidden }: RecipeOptionsPro
                 <DropdownMenuItem className="cursor-pointer">
                     <Share2 className="size-4" />
                     Share
+                </DropdownMenuItem>
+
+                <DropdownMenuItem className="cursor-pointer">
+                    <Download className="size-4" />
+                    Download
                 </DropdownMenuItem>
 
                 <DropdownMenuItem className="cursor-pointer">

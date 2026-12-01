@@ -22,9 +22,9 @@ const StepsTab = ({
 }: StepsTabProps) => {
   return (
     <TabsContent value="steps" className="flex-1 min-h-0 overflow-y-auto">
-      <div className="space-y-4 py-3">
+      <div className="space-y-3 py-3">
         {steps.map((_, index) => (
-          <div key={index} className="space-y-2 rounded-md border p-3">
+          <div key={index} className="space-y-2 rounded-md border-b pb-3">
             <div className="flex gap-3">
               <Textarea
                 placeholder={`Describe step ${index + 1}`}
@@ -33,6 +33,7 @@ const StepsTab = ({
               />
               <Button
                 type="button"
+                size="icon"
                 variant="destructive"
                 disabled={isLoading || steps.length <= 1}
                 onClick={() => onRemoveStep(index)}

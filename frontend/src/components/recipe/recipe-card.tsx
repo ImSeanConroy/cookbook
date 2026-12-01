@@ -14,7 +14,6 @@ import {
 import { Badge } from "@/components/ui/badge";
 
 import { useRecipeModal } from "@/context/recipe-modal-context";
-import { useModal } from "@/context/modal-context";
 import BookmarkButton from "@/components/recipe/bookmark-button";
 import RecipeOptions from "./recipe-options";
 
@@ -43,11 +42,10 @@ const RecipeCard = ({
   bookmarked,
 }: RecipeCardProps) => {
   const { onOpen } = useRecipeModal();
-  const { onOpen: onModelOpen } = useModal();
 
   return (
     <Card
-      className="rounded-lg relative mx-auto w-full max-w-sm pt-0 shadow-xs pb-5 gap-5 cursor-pointer group"
+      className="rounded-lg relative mx-auto w-full max-w-sm pt-0 shadow-xs pb-3 gap-5 cursor-pointer group"
       onClick={() => onOpen({ recipeId: id })}
     >
       <div className="relative">

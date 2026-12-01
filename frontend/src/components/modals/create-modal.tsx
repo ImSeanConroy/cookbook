@@ -15,7 +15,7 @@ const CreateRecipeModal = () => {
 
   return (
     <Dialog open={isModelOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-162.5 h-[80vh] flex flex-col overflow-hidden">
+      <DialogContent className="sm:max-w-140 h-[90vh] flex flex-col overflow-hidden">
         <div className="h-full min-h-0 space-y-5 flex flex-col">
           <DialogHeader>
             <DialogTitle>Create Recipe</DialogTitle>

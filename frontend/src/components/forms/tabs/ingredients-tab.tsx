@@ -30,11 +30,10 @@ const IngredientsTab = ({
 }: IngredientsTabProps) => {
   return (
     <TabsContent value="ingredients" className="flex-1 min-h-0 overflow-y-auto">
-      <div className="space-y-4 py-3">
-
+      <div className="space-y-3 py-3">
 
         {ingredientFields.map((item, index) => (
-          <div key={item.id} className="space-y-2 rounded-md border p-3">
+          <div key={item.id} className="space-y-2 rounded-md border-b pb-3">
             <div className="flex gap-3">
               <Input
                 placeholder="Name"
@@ -77,6 +76,7 @@ const IngredientsTab = ({
               </Select>
               <Button
                 type="button"
+                size="icon"
                 variant="destructive"
                 disabled={isLoading || ingredientFields.length <= 1}
                 onClick={() => onRemoveIngredient(index)}
