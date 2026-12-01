@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
 import {
   AlertCircle,
+  ChevronLeft,
+  ChevronRight,
   Loader2,
+  User,
 } from "lucide-react";
 
 import {
@@ -21,25 +24,39 @@ import InfoState from "@/components/other/info-state";
 
 import RecipeMetaRow from "../recipe/recipe-meta-row";
 
-const formatIngredientAmount = (quantity: number, unit: string) => {
+const MIN_SERVINGS = 1;
+const MAX_SERVINGS = 24;
+
+const formatIngredientAmount = (
+  quantity: number,
+  unit: string,
+  scale: number
+) => {
   const normalizedUnit = unit.trim();
 
   if (quantity <= 0) {
     return normalizedUnit;
   }
 
-  return normalizedUnit ? `${quantity} ${normalizedUnit}` : `${quantity}`;
+  const scaled = Number((quantity * scale).toFixed(2));
+
+  return normalizedUnit ? `${scaled} ${normalizedUnit}` : `${scaled}`;
 };
 
 const RecipeModel = () => {
   const [recipeData, setRecipeData] = useState<RecipeType | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [servings, setServings] = useState<number>(1);
 
   const { isOpen, onClose, data } = useRecipeModal();
   const isModalOpen = isOpen;
 
   const recipe = data?.recipeId;
+
+  const baseServings = recipeData?.meta?.servings && recipeData.meta.servings > 0 ? recipeData.meta.servings : 1;
+  const scale = servings / baseServings;
+  const maxServings = Math.max(MAX_SERVINGS, baseServings);
 
   useEffect(() => {
     if (!recipe) return;
@@ -55,6 +72,7 @@ const RecipeModel = () => {
         })
         .then((json) => {
           setRecipeData(json.recipe);
+          setServings(json.recipe?.meta?.servings > 0 ? json.recipe.meta.servings : 1);
           setError(null);
         })
         .catch((err) => {
@@ -93,7 +111,7 @@ const RecipeModel = () => {
               <img
                 src={recipeData.media.imageUrl}
                 alt={recipeData.title}
-                className="w-full h-[300px] object-cover rounded-t-lg"
+                className="w-full h-[375px] object-cover rounded-t-lg"
               />
             </div>
 
@@ -126,6 +144,37 @@ const RecipeModel = () => {
               <Card className="shadow-2xs rounded-lg">
                 <CardContent>
                   <h3 className="text-xl font-semibold mb-4">Ingredients</h3>
+
+                  <div className="flex items-center justify-between gap-4">
+                    <Button variant="outline" size="sm">
+                      <User className="size-4" />
+                      {Number(servings.toFixed(2))} servings
+                    </Button>
+
+                    <div className="flex items-center space-x-2">
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        className="size-8 cursor-pointer"
+                        onClick={() => setServings((prev) => prev / 2)}
+                        disabled={servings / 2 < MIN_SERVINGS}
+                      >
+                        <span className="sr-only">Halve servings</span>
+                        <ChevronLeft />
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        className="size-8 cursor-pointer"
+                        onClick={() => setServings((prev) => prev * 2)}
+                        disabled={servings * 2 > maxServings}
+                      >
+                        <span className="sr-only">Double servings</span>
+                        <ChevronRight />
+                      </Button>
+                    </div>
+                  </div>
+
                   <ul className="space-y-2 mt-4">
                     {recipeData.ingredients.map((ingredient, index) => (
                       <li key={index} className="flex justify-between gap-4">
@@ -135,7 +184,8 @@ const RecipeModel = () => {
                         <span className="shrink-0">
                           {formatIngredientAmount(
                             ingredient.quantity,
-                            ingredient.unit
+                            ingredient.unit,
+                            scale
                           )}
                         </span>
                       </li>

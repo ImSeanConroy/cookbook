@@ -115,7 +115,7 @@ const GenerateMealPlanModal = () => {
 
   return (
     <Dialog open={isModalOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-175 h-[88vh] flex flex-col overflow-hidden">
+      <DialogContent className="sm:max-w-175 h-[90vh] flex flex-col overflow-hidden">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <CalendarDays className="h-5 w-5" />

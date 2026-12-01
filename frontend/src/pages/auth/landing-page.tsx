@@ -8,7 +8,7 @@ const LandingPage = () => {
   const navigate = useNavigate();
 
   return (
-    <div className="mb-6 flex flex-col gap-8 pt-5 pb-7 justify-start items-start">
+    <div className="mb-6 flex flex-col gap-7 pt-5 pb-7 justify-start items-start">
       <div className="flex flex-col justify-start items-start gap-1">
         <p className="text-5xl">
           Discover and cook the latest trending recipes.

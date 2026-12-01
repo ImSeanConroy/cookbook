@@ -25,11 +25,6 @@ const RecipeMetaRow = ({ recipeData }: RecipeMetaRowProps) => {
             </Button>
 
             <Button variant="outline" size="sm">
-                <Users className="size-4" />
-                {recipeData.meta.servings} servings
-            </Button>
-
-            <Button variant="outline" size="sm">
                 <Clock className="size-4" />
                 {recipeData.meta.cookTime} minutes
             </Button>

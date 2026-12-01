@@ -15,7 +15,6 @@ import {
 
 import { Badge } from "@/components/ui/badge";
 import BookmarkButton from "@/components/recipe/bookmark-button";
-import RecipeOptions from "./recipe-options";
 import { Button } from "../ui/button";
 
 interface RecipeCardProps {
@@ -44,7 +43,7 @@ const RecipeCardTemplate = ({
 }: RecipeCardProps) => {
   return (
     <Card
-      className="rounded-lg relative mx-auto w-full max-w-sm pt-0 shadow-xs pb-5 gap-5 cursor-pointer group w-[380px]"
+      className="rounded-lg relative mx-auto w-full max-w-sm pt-0 shadow-xs pb-3 gap-5 cursor-pointer group w-[380px]"
     >
       <div className="relative">
 
