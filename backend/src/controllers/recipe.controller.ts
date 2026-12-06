@@ -47,7 +47,7 @@ export const updateRecipeController = asyncHandler(
       message: "Recipe updated successfully",
       recipe: updatedRecipe,
     });
-  },
+  }
 );
 
 /**
@@ -79,7 +79,13 @@ export const getAllRecipesController = asyncHandler(
       isBookmarked,
     };
 
-    const result = await getAllRecipesService(page, limit, query, filters, userId);
+    const result = await getAllRecipesService(
+      page,
+      limit,
+      query,
+      filters,
+      userId
+    );
 
     return res.status(HTTPSTATUS.OK).json({
       message: "All recipes fetched successfully",
@@ -88,7 +94,7 @@ export const getAllRecipesController = asyncHandler(
         totalItems: result.totalItems,
         currentPage: result.currentPage,
         totalPages: result.totalPages,
-        pageSize: limit
+        pageSize: limit,
       },
       filters,
     });

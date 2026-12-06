@@ -1,0 +1,1476 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Cookbook API",
+    "version": "1.0.0",
+    "description": "API documentation for the Cookbook application",
+    "contact": {
+      "name": "Sean Conroy"
+    },
+    "license": {
+      "name": "MIT"
+    }
+  },
+  "servers": [
+    {
+      "url": "/api",
+      "description": "development server"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Recipes",
+      "description": "Create, read, update, and delete recipes."
+    },
+    {
+      "name": "Meal Plan",
+      "description": "Generate weekly meal plans from eligible recipes."
+    },
+    {
+      "name": "System",
+      "description": "Health and operational endpoints."
+    },
+    {
+      "name": "Bookmarks",
+      "description": "Create and delete recipe bookmarks."
+    },
+    {
+      "name": "Cooking History",
+      "description": "Create, read and delete recipe logs."
+    }
+  ],
+  "components": {
+    "schemas": {
+      "Ingredient": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1
+          },
+          "optional": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "required": [
+          "name",
+          "quantity",
+          "unit"
+        ]
+      },
+      "RecipeMeta": {
+        "type": "object",
+        "properties": {
+          "cookTime": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "servings": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          },
+          "difficulty": {
+            "type": "string",
+            "enum": [
+              "beginner",
+              "intermediate",
+              "advanced"
+            ]
+          },
+          "includeInMealPlan": {
+            "type": "boolean",
+            "default": false
+          },
+          "mealTypes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "breakfast",
+                "brunch",
+                "lunch",
+                "dinner",
+                "snack",
+                "dessert",
+                "appetizer"
+              ]
+            }
+          },
+          "dietaryPreferences": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "vegetarian",
+                "vegan",
+                "gluten-free",
+                "keto",
+                "pescatarian",
+                "paleo",
+                "low-carb",
+                "dairy-free"
+              ]
+            }
+          },
+          "cuisine": {
+            "type": "string",
+            "enum": [
+              "American",
+              "African",
+              "Asian",
+              "British",
+              "Caribbean",
+              "European",
+              "French",
+              "Italian",
+              "Latin American",
+              "Middle Eastern"
+            ]
+          }
+        },
+        "required": [
+          "cookTime",
+          "servings",
+          "difficulty",
+          "mealTypes",
+          "dietaryPreferences",
+          "cuisine"
+        ]
+      },
+      "RecipeNutrition": {
+        "type": "object",
+        "properties": {
+          "calories": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "exclusiveMinimum": 0
+          },
+          "protein": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "carbs": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "fat": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "sugars": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "fiber": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "saturatedFat": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "sodium": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          }
+        },
+        "required": [
+          "calories",
+          "protein",
+          "carbs",
+          "fat",
+          "sugars",
+          "fiber",
+          "saturatedFat",
+          "sodium"
+        ]
+      },
+      "RecipeMedia": {
+        "type": "object",
+        "properties": {
+          "imageUrl": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "imageUrl"
+        ]
+      },
+      "RecipeInput": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "subtitle": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 150
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "meta": {
+            "$ref": "#/components/schemas/RecipeMeta"
+          },
+          "nutrition": {
+            "$ref": "#/components/schemas/RecipeNutrition"
+          },
+          "media": {
+            "$ref": "#/components/schemas/RecipeMedia"
+          },
+          "ingredients": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Ingredient"
+            }
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "required": [
+          "title",
+          "subtitle",
+          "description",
+          "meta",
+          "nutrition",
+          "media",
+          "ingredients",
+          "steps"
+        ]
+      },
+      "UpdateRecipe": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "subtitle": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 150
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "cookTime": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "servings": {
+                "type": "integer",
+                "exclusiveMinimum": 0
+              },
+              "difficulty": {
+                "type": "string",
+                "enum": [
+                  "beginner",
+                  "intermediate",
+                  "advanced"
+                ]
+              },
+              "includeInMealPlan": {
+                "type": "boolean",
+                "default": false
+              },
+              "mealTypes": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "breakfast",
+                    "brunch",
+                    "lunch",
+                    "dinner",
+                    "snack",
+                    "dessert",
+                    "appetizer"
+                  ]
+                }
+              },
+              "dietaryPreferences": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "vegetarian",
+                    "vegan",
+                    "gluten-free",
+                    "keto",
+                    "pescatarian",
+                    "paleo",
+                    "low-carb",
+                    "dairy-free"
+                  ]
+                }
+              },
+              "cuisine": {
+                "type": "string",
+                "enum": [
+                  "American",
+                  "African",
+                  "Asian",
+                  "British",
+                  "Caribbean",
+                  "European",
+                  "French",
+                  "Italian",
+                  "Latin American",
+                  "Middle Eastern"
+                ]
+              }
+            }
+          },
+          "nutrition": {
+            "type": "object",
+            "properties": {
+              "calories": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "exclusiveMinimum": 0
+              },
+              "protein": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "carbs": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "fat": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "sugars": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "fiber": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "saturatedFat": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "sodium": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              }
+            }
+          },
+          "media": {
+            "type": "object",
+            "properties": {
+              "imageUrl": {
+                "type": "string",
+                "format": "uri"
+              }
+            }
+          },
+          "ingredients": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Ingredient"
+            }
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      },
+      "RecipeResponse": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/RecipeInput"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "bookmarked": {
+                "type": "boolean"
+              },
+              "timestamps": {
+                "type": "object",
+                "properties": {
+                  "createdAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "updatedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "createdAt",
+                  "updatedAt"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "bookmarked",
+              "timestamps"
+            ]
+          }
+        ]
+      },
+      "DeleteResponse": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ]
+      },
+      "MealPlanGenerateInput": {
+        "type": "object",
+        "properties": {
+          "mealTypes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "breakfast",
+                "brunch",
+                "lunch",
+                "dinner",
+                "snack",
+                "dessert",
+                "appetizer"
+              ]
+            },
+            "default": []
+          },
+          "cuisine": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "American",
+                "African",
+                "Asian",
+                "British",
+                "Caribbean",
+                "European",
+                "French",
+                "Italian",
+                "Latin American",
+                "Middle Eastern"
+              ]
+            },
+            "default": []
+          },
+          "difficulty": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "beginner",
+                "intermediate",
+                "advanced"
+              ]
+            },
+            "default": []
+          },
+          "cookTime": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "UNDER_15",
+                "BETWEEN_15_AND_30",
+                "BETWEEN_30_AND_60",
+                "OVER_60"
+              ]
+            },
+            "default": []
+          },
+          "portionPreset": {
+            "type": "string",
+            "enum": [
+              "2x2",
+              "3x2",
+              "4x2",
+              "4x3"
+            ],
+            "default": "2x2"
+          }
+        }
+      },
+      "MealPlanRecipe": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "subtitle": {
+            "type": "string"
+          },
+          "portions": {
+            "type": "integer"
+          },
+          "cookTime": {
+            "type": "integer"
+          },
+          "difficulty": {
+            "type": "string",
+            "enum": [
+              "beginner",
+              "intermediate",
+              "advanced"
+            ]
+          },
+          "cuisine": {
+            "type": "string"
+          },
+          "calories": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "imageUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "subtitle",
+          "portions",
+          "cookTime",
+          "difficulty",
+          "cuisine",
+          "calories",
+          "imageUrl",
+          "createdAt"
+        ]
+      },
+      "WeeklyMeal": {
+        "type": "object",
+        "properties": {
+          "portions": {
+            "type": "integer"
+          },
+          "recipe": {
+            "$ref": "#/components/schemas/MealPlanRecipe"
+          }
+        },
+        "required": [
+          "portions",
+          "recipe"
+        ]
+      },
+      "WeeklyMealPlan": {
+        "type": "object",
+        "properties": {
+          "meals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WeeklyMeal"
+            }
+          },
+          "metadata": {
+            "type": "object",
+            "properties": {
+              "portionPreset": {
+                "type": "string",
+                "enum": [
+                  "2x2",
+                  "3x2",
+                  "4x2",
+                  "4x3"
+                ]
+              },
+              "totalMeals": {
+                "type": "integer"
+              },
+              "totalPortions": {
+                "type": "integer"
+              },
+              "generatedAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "portionPreset",
+              "totalMeals",
+              "totalPortions",
+              "generatedAt"
+            ]
+          }
+        },
+        "required": [
+          "meals",
+          "metadata"
+        ]
+      },
+      "CookingResult": {
+        "type": "string",
+        "enum": [
+          "perfect",
+          "success",
+          "undercooked",
+          "overcooked",
+          "burnt",
+          "too_dry",
+          "too_salty",
+          "too_spicy",
+          "bland",
+          "wrong_texture",
+          "failed"
+        ]
+      },
+      "CreateRecipeLogInput": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "cooking_result": {
+            "$ref": "#/components/schemas/CookingResult"
+          },
+          "rating": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 5,
+            "default": null
+          }
+        }
+      },
+      "UpdateRecipeLogInput": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cooking_result": {
+            "$ref": "#/components/schemas/CookingResult"
+          },
+          "rating": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 5
+          }
+        }
+      },
+      "Bookmark": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "user_id": {
+            "type": "string"
+          },
+          "recipe_id": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "user_id",
+          "recipe_id",
+          "created_at"
+        ]
+      },
+      "Cooking History": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "user_id": {
+            "type": "string"
+          },
+          "recipe_id": {
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cooking_result": {
+            "$ref": "#/components/schemas/CookingResult"
+          },
+          "rating": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 5
+          },
+          "created_at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "user_id",
+          "recipe_id",
+          "note",
+          "cooking_result",
+          "rating",
+          "created_at"
+        ]
+      },
+      "RecipeListMeta": {
+        "type": "object",
+        "properties": {
+          "totalItems": {
+            "type": "integer"
+          },
+          "currentPage": {
+            "type": "integer"
+          },
+          "totalPages": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "totalItems",
+          "currentPage",
+          "totalPages",
+          "pageSize"
+        ]
+      },
+      "StatusResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      }
+    },
+    "parameters": {}
+  },
+  "paths": {
+    "/bookmark/{id}": {
+      "post": {
+        "summary": "Create a new bookmark",
+        "tags": [
+          "Bookmarks"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Bookmark created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "bookmark": {
+                      "$ref": "#/components/schemas/Bookmark"
+                    }
+                  },
+                  "required": [
+                    "message",
+                    "bookmark"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete a bookmark by recipe ID",
+        "tags": [
+          "Bookmarks"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Bookmark deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/meal-plan": {
+      "post": {
+        "summary": "Generate a weekly meal plan",
+        "tags": [
+          "Meal Plan"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MealPlanGenerateInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Meal plan generated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "mealPlan": {
+                      "$ref": "#/components/schemas/WeeklyMealPlan"
+                    }
+                  },
+                  "required": [
+                    "message",
+                    "mealPlan"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cooking-history/{id}": {
+      "post": {
+        "summary": "Create a new recipe log",
+        "tags": [
+          "Cooking History"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRecipeLogInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Recipe log created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "recipeLog": {
+                      "$ref": "#/components/schemas/Cooking History"
+                    }
+                  },
+                  "required": [
+                    "message",
+                    "recipeLog"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "Get a recipe log by recipe ID for the authenticated user",
+        "tags": [
+          "Cooking History"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Recipe log fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "recipeLog": {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Cooking History"
+                        },
+                        {
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "message",
+                    "recipeLog"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete a recipe log by ID",
+        "tags": [
+          "Cooking History"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Recipe log deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/recipe": {
+      "post": {
+        "summary": "Create a new recipe",
+        "tags": [
+          "Recipes"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecipeInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Recipe created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "recipe": {
+                      "$ref": "#/components/schemas/RecipeResponse"
+                    }
+                  },
+                  "required": [
+                    "message",
+                    "recipe"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "Get all recipes",
+        "tags": [
+          "Recipes"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 12
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "query",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "difficulty",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "cuisine",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "mealTypes",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "dietaryPreferences",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "cookTime",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "newest",
+                "oldest",
+                "az",
+                "za"
+              ],
+              "default": "newest"
+            },
+            "required": false,
+            "name": "sortBy",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            },
+            "required": false,
+            "name": "isBookmarked",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Recipes fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "recipes": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/RecipeResponse"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/RecipeListMeta"
+                    },
+                    "filters": {
+                      "type": "object",
+                      "properties": {
+                        "difficulty": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "cuisine": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "mealTypes": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "dietaryPreferences": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "cookTime": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "sortBy": {
+                          "type": "string"
+                        },
+                        "isBookmarked": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "message",
+                    "recipes",
+                    "meta",
+                    "filters"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/recipe/{id}": {
+      "get": {
+        "summary": "Get a recipe by ID",
+        "tags": [
+          "Recipes"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Recipe fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "recipe": {
+                      "$ref": "#/components/schemas/RecipeResponse"
+                    }
+                  },
+                  "required": [
+                    "message",
+                    "recipe"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Update a recipe by ID",
+        "tags": [
+          "Recipes"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRecipe"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Recipe updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "recipe": {
+                      "$ref": "#/components/schemas/RecipeResponse"
+                    }
+                  },
+                  "required": [
+                    "message",
+                    "recipe"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete a recipe by ID",
+        "tags": [
+          "Recipes"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Recipe deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/status": {
+      "get": {
+        "summary": "Health check",
+        "tags": [
+          "System"
+        ],
+        "responses": {
+          "200": {
+            "description": "Service is healthy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "webhooks": {}
+}

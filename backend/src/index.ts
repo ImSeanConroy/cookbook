@@ -14,6 +14,7 @@ import recipeRoutes from "./routes/recipe.route";
 import bookmarkRoutes from "./routes/bookmark.route";
 import systemRoutes from "./routes/system.route";
 import mealPlanRoutes from "./routes/meal-plan.route";
+import recipeLogRoutes from "./routes/recipe-log.route";
 import { logger } from "./common/config/logger.config";
 import { morganMiddleware } from "./common/config/morgan.config";
 import { registerSwagger } from "./common/config/swagger.config";
@@ -41,7 +42,7 @@ app.use(
   })
 );
 
-app.all(`${BASE_PATH}/auth/*s`, toNodeHandler(auth));
+app.all(`${BASE_PATH}/auth/*splat`, toNodeHandler(auth));
 
 // Parse JSON and URL-encoded bodies
 app.use(express.json());
@@ -64,6 +65,7 @@ app.use(`${BASE_PATH}/status`, systemRoutes);
 app.use(`${BASE_PATH}/recipe`, recipeRoutes);
 app.use(`${BASE_PATH}/bookmark`, bookmarkRoutes);
 app.use(`${BASE_PATH}/meal-plan`, mealPlanRoutes);
+app.use(`${BASE_PATH}/cooking-history`, recipeLogRoutes);
 
 // ---------------------------
 // Error handler

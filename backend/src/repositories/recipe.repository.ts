@@ -1,6 +1,144 @@
-import { RecipeEntity } from "../common/interface/recipe.interface";
+import type { RecipeEntity } from "../common/interface/db.interface";
 import { query } from "../common/config/database.config";
 import { logger } from "../common/config/logger.config";
+import { RecipeSummary } from "../common/schema/recipe.schema";
+
+interface RecipeRow {
+  id: string;
+  title: string;
+  subtitle: string;
+  description: string;
+  cookTime: number;
+  servings: number;
+  difficulty: RecipeEntity["difficulty"];
+  includeInMealPlan: boolean;
+  mealTypes: RecipeEntity["mealTypes"];
+  dietaryPreferences: RecipeEntity["dietaryPreferences"];
+  cuisine: RecipeEntity["cuisine"];
+  imageUrl: string;
+  calories: number | null;
+  protein: number | null;
+  carbs: number | null;
+  fat: number | null;
+  sugars: number | null;
+  fiber: number | null;
+  saturatedFat: number | null;
+  sodium: number | null;
+  bookmarked?: boolean;
+  createdAt: Date | string;
+  updatedAt: Date | string;
+}
+
+interface RecipeSummaryRow {
+  id: string;
+  title: string;
+  subtitle: string;
+  cookTime: number;
+  difficulty: RecipeSummary["difficulty"];
+  cuisine: RecipeSummary["cuisine"];
+  calories: number | null;
+  imageUrl: string;
+  bookmarked?: boolean;
+  createdAt: Date | string;
+}
+
+const toIsoString = (value: Date | string): string =>
+  value instanceof Date ? value.toISOString() : String(value);
+
+const mapRowToEntity = (row: RecipeRow): RecipeEntity => ({
+  id: row.id,
+  title: row.title,
+  subtitle: row.subtitle,
+  description: row.description,
+  cookTime: row.cookTime,
+  servings: row.servings,
+  difficulty: row.difficulty,
+  includeInMealPlan: row.includeInMealPlan,
+  mealTypes: row.mealTypes,
+  dietaryPreferences: row.dietaryPreferences,
+  cuisine: row.cuisine,
+  imageUrl: row.imageUrl,
+  calories: row.calories,
+  protein: row.protein,
+  carbs: row.carbs,
+  fat: row.fat,
+  sugars: row.sugars,
+  fiber: row.fiber,
+  saturatedFat: row.saturatedFat,
+  bookmarked: Boolean(row.bookmarked),
+  sodium: row.sodium,
+  createdAt: toIsoString(row.createdAt),
+  updatedAt: toIsoString(row.updatedAt),
+});
+
+const mapRowToSummary = (row: RecipeSummaryRow): RecipeSummary => ({
+  id: row.id,
+  title: row.title,
+  subtitle: row.subtitle,
+  cookTime: row.cookTime,
+  difficulty: row.difficulty,
+  cuisine: row.cuisine,
+  calories: row.calories,
+  imageUrl: row.imageUrl,
+  bookmarked: Boolean(row.bookmarked),
+  createdAt: toIsoString(row.createdAt),
+});
+
+const COLUMN_MAP: Record<
+  keyof Omit<RecipeEntity, "id" | "bookmarked" | "createdAt" | "updatedAt">,
+  string
+> = {
+  title: "title",
+  subtitle: "subtitle",
+  description: "description",
+  cookTime: "cook_time",
+  servings: "servings",
+  difficulty: "difficulty",
+  includeInMealPlan: "include_in_meal_plan",
+  mealTypes: "meal_types",
+  dietaryPreferences: "dietary_preferences",
+  cuisine: "cuisine",
+  imageUrl: "image_url",
+  calories: "calories",
+  protein: "protein",
+  carbs: "carbs",
+  fat: "fat",
+  sugars: "sugars",
+  fiber: "fiber",
+  saturatedFat: "saturated_fat",
+  sodium: "sodium",
+};
+
+const applyCookTimeFilter = (
+  cookTime: string[] | undefined,
+  whereClauses: string[],
+  prefix = ""
+) => {
+  if (!cookTime?.length) return;
+  const col = `${prefix}cook_time`;
+  const timeConditions: string[] = [];
+
+  for (const time of cookTime) {
+    switch (time) {
+      case "UNDER_15":
+        timeConditions.push(`${col} < 15`);
+        break;
+      case "BETWEEN_15_AND_30":
+        timeConditions.push(`${col} BETWEEN 15 AND 30`);
+        break;
+      case "BETWEEN_30_AND_60":
+        timeConditions.push(`${col} BETWEEN 30 AND 60`);
+        break;
+      case "OVER_60":
+        timeConditions.push(`${col} > 60`);
+        break;
+    }
+  }
+
+  if (timeConditions.length) {
+    whereClauses.push(`(${timeConditions.join(" OR ")})`);
+  }
+};
 
 /**
  * Creates a new recipe in the database.
@@ -9,12 +147,9 @@ import { logger } from "../common/config/logger.config";
  * @returns The newly created recipe
  */
 export const create = async (
-  data: Omit<
-    RecipeEntity,
-    "id" | "ingredients" | "steps" | "createdAt" | "updatedAt"
-  >
-  ): Promise<RecipeEntity | null> => {
-  const res = await query(
+  data: Omit<RecipeEntity, "id" | "bookmarked" | "createdAt" | "updatedAt">
+): Promise<RecipeEntity | null> => {
+  const res = await query<RecipeRow>(
     `INSERT INTO recipes (
       title, subtitle, description, cook_time, servings, difficulty,
       cuisine, image_url, include_in_meal_plan, meal_types, dietary_preferences,
@@ -44,7 +179,7 @@ export const create = async (
       data.fiber,
       data.saturatedFat,
       data.sodium,
-    ],
+    ]
   );
 
   if (res.length === 0) {
@@ -55,7 +190,7 @@ export const create = async (
     return null;
   }
 
-  return res[0] as RecipeEntity;
+  return mapRowToEntity(res[0]);
 };
 
 /**
@@ -65,13 +200,8 @@ export const create = async (
  * @returns The recipe object or null if not found
  */
 export const findById = async (id: string): Promise<RecipeEntity | null> => {
-  const res = await query("SELECT * FROM recipes WHERE id = $1", [id]);
-
-  if (res.length === 0) {
-    return null;
-  }
-
-  return res[0] as RecipeEntity;
+  const res = await query<RecipeRow>("SELECT * FROM recipes WHERE id = $1", [id]);
+  return res.length === 0 ? null : mapRowToEntity(res[0]);
 };
 
 /**
@@ -110,75 +240,45 @@ export const getCount = async ({
 
   if (queryText) {
     values.push(`%${queryText}%`);
-    whereClauses.push(`title ILIKE $${values.length} OR subtitle ILIKE $${values.length + 1}`);
-    values.push(`%${queryText}%`);
+    const paramIdx = values.length;
+    whereClauses.push(`(recipes.title ILIKE $${paramIdx} OR recipes.subtitle ILIKE $${paramIdx})`);
   }
 
   if (difficulty?.length) {
     values.push(difficulty);
-    whereClauses.push(`difficulty = ANY($${values.length})`);
+    whereClauses.push(`recipes.difficulty = ANY($${values.length})`);
   }
 
   if (cuisine?.length) {
     values.push(cuisine);
-    whereClauses.push(`cuisine = ANY($${values.length})`);
+    whereClauses.push(`recipes.cuisine = ANY($${values.length})`);
   }
 
   if (mealTypes?.length) {
     values.push(mealTypes);
-    whereClauses.push(`meal_types && $${values.length}`);
+    whereClauses.push(`recipes.meal_types && $${values.length}`);
   }
 
   if (dietaryPreferences?.length) {
     values.push(dietaryPreferences);
-    whereClauses.push(`dietary_preferences && $${values.length}`);
+    whereClauses.push(`recipes.dietary_preferences && $${values.length}`);
   }
 
-  if (cookTime?.length) {
-    const timeConditions: string[] = [];
-
-    cookTime.forEach((time) => {
-      switch (time) {
-        case "UNDER_15":
-          timeConditions.push("cook_time < 15");
-          break;
-        case "BETWEEN_15_AND_30":
-          timeConditions.push("cook_time BETWEEN 15 AND 30");
-          break;
-        case "BETWEEN_30_AND_60":
-          timeConditions.push("cook_time BETWEEN 30 AND 60");
-          break;
-        case "OVER_60":
-          timeConditions.push("cook_time > 60");
-          break;
-      }
-    });
-
-    if (timeConditions.length) {
-      whereClauses.push(`(${timeConditions.join(" OR ")})`);
-    }
-  }
+  applyCookTimeFilter(cookTime, whereClauses, "recipes.");
 
   if (whereClauses.length) {
     baseQuery += " WHERE " + whereClauses.join(" AND ");
   }
 
   const res = await query<{ count: string }>(baseQuery, values);
-
-  if (res.length === 0) {
-    return 0;
-  }
-
-  const count = parseInt(res[0].count, 10);
-
-  return count;
+  return res.length === 0 ? 0 : parseInt(res[0].count, 10);
 };
 
 /**
  * Retrieves all recipes with optional filters, sorting, and pagination.
  *
  * @param params - Filters, sort option, limit, and offset
- * @returns Array of recipe objects
+ * @returns Array of recipe summary objects (flat shape, no ingredients/steps)
  */
 export const getAll = async ({
   offset = 0,
@@ -204,7 +304,7 @@ export const getAll = async ({
   sortBy?: string;
   userId?: string;
   isBookmarked?: boolean;
-}): Promise<RecipeEntity[]> => {
+}): Promise<RecipeSummary[]> => {
   const values: unknown[] = [];
 
   let baseQuery = `
@@ -252,82 +352,39 @@ export const getAll = async ({
   // Search filter
   if (queryText) {
     values.push(`%${queryText}%`);
-    values.push(`%${queryText}%`);
+    const paramIdx = values.length;
 
-    whereClauses.push(`
-      (
-        recipes.title ILIKE $${values.length - 1}
-        OR recipes.subtitle ILIKE $${values.length}
-      )
-    `);
+    whereClauses.push(
+      `(recipes.title ILIKE $${paramIdx} OR recipes.subtitle ILIKE $${paramIdx})`
+    );
   }
 
   // Difficulty filter
   if (difficulty?.length) {
     values.push(difficulty);
-    whereClauses.push(
-      `recipes.difficulty = ANY($${values.length})`
-    );
+    whereClauses.push(`recipes.difficulty = ANY($${values.length})`);
   }
 
   // Cuisine filter
   if (cuisine?.length) {
     values.push(cuisine);
-    whereClauses.push(
-      `recipes.cuisine = ANY($${values.length})`
-    );
+    whereClauses.push(`recipes.cuisine = ANY($${values.length})`);
   }
 
   // Meal types filter
   if (mealTypes?.length) {
     values.push(mealTypes);
-    whereClauses.push(
-      `recipes.meal_types && $${values.length}`
-    );
+    whereClauses.push(`recipes.meal_types && $${values.length}`);
   }
 
   // Dietary preferences filter
   if (dietaryPreferences?.length) {
     values.push(dietaryPreferences);
-    whereClauses.push(
-      `recipes.dietary_preferences && $${values.length}`
-    );
+    whereClauses.push(`recipes.dietary_preferences && $${values.length}`);
   }
 
   // Cook time filter
-  if (cookTime?.length) {
-    const timeConditions: string[] = [];
-
-    cookTime.forEach((time) => {
-      switch (time) {
-        case "UNDER_15":
-          timeConditions.push("recipes.cook_time < 15");
-          break;
-
-        case "BETWEEN_15_AND_30":
-          timeConditions.push(
-            "recipes.cook_time BETWEEN 15 AND 30"
-          );
-          break;
-
-        case "BETWEEN_30_AND_60":
-          timeConditions.push(
-            "recipes.cook_time BETWEEN 30 AND 60"
-          );
-          break;
-
-        case "OVER_60":
-          timeConditions.push("recipes.cook_time > 60");
-          break;
-      }
-    });
-
-    if (timeConditions.length) {
-      whereClauses.push(
-        `(${timeConditions.join(" OR ")})`
-      );
-    }
-  }
+  applyCookTimeFilter(cookTime, whereClauses, "recipes.");
 
   // Apply WHERE conditions
   if (whereClauses.length) {
@@ -336,16 +393,13 @@ export const getAll = async ({
 
   // Sorting
   let orderClause = "ORDER BY recipes.created_at DESC";
-
   switch (sortBy) {
     case "oldest":
       orderClause = "ORDER BY recipes.created_at ASC";
       break;
-
     case "az":
       orderClause = "ORDER BY recipes.title ASC";
       break;
-
     case "za":
       orderClause = "ORDER BY recipes.title DESC";
       break;
@@ -353,40 +407,43 @@ export const getAll = async ({
 
   // Pagination
   values.push(limit, offset);
-
   baseQuery += `
     ${orderClause}
     LIMIT $${values.length - 1}
     OFFSET $${values.length}
   `;
 
-  const res = await query(baseQuery, values);
-
-  return res as RecipeEntity[];
+  const res = await query<RecipeSummaryRow>(baseQuery, values);
+  return res.map(mapRowToSummary);
 };
 
 /**
  * Retrieves recipes used for meal-plan generation.
  */
 export const getMealPlan = async ({
+  mealTypes,
   cuisine,
   difficulty,
   cookTime,
 }: {
+  mealTypes?: string[];
   cuisine?: string[];
   difficulty?: string[];
   cookTime?: string[];
 }): Promise<RecipeEntity[]> => {
   const values: unknown[] = [true];
   let baseQuery = `
-    SELECT id, title, subtitle, cook_time,
-    difficulty, cuisine, calories, image_url,
-    created_at
+    SELECT *
     FROM recipes
     WHERE include_in_meal_plan = $1
   `;
 
   const whereClauses: string[] = [];
+
+  if (mealTypes?.length) {
+    values.push(mealTypes);
+    whereClauses.push(`meal_types && $${values.length}`);
+  }
 
   if (cuisine?.length) {
     values.push(cuisine);
@@ -398,38 +455,14 @@ export const getMealPlan = async ({
     whereClauses.push(`difficulty = ANY($${values.length})`);
   }
 
-  if (cookTime?.length) {
-    const timeConditions: string[] = [];
-
-    cookTime.forEach((time) => {
-      switch (time) {
-        case "UNDER_15":
-          timeConditions.push("cook_time < 15");
-          break;
-        case "BETWEEN_15_AND_30":
-          timeConditions.push("cook_time BETWEEN 15 AND 30");
-          break;
-        case "BETWEEN_30_AND_60":
-          timeConditions.push("cook_time BETWEEN 30 AND 60");
-          break;
-        case "OVER_60":
-          timeConditions.push("cook_time > 60");
-          break;
-      }
-    });
-
-    if (timeConditions.length) {
-      whereClauses.push(`(${timeConditions.join(" OR ")})`);
-    }
-  }
+  applyCookTimeFilter(cookTime, whereClauses);
 
   if (whereClauses.length) {
     baseQuery += " AND " + whereClauses.join(" AND ");
   }
 
-  const res = await query(baseQuery, values);
-
-  return res as RecipeEntity[];
+  const res = await query<RecipeRow>(baseQuery, values);
+  return res.map(mapRowToEntity);
 };
 
 /**
@@ -439,34 +472,42 @@ export const getMealPlan = async ({
  * @returns The updated recipe object or null if not found
  */
 export const update = async (
-  data: Partial<Omit<RecipeEntity, "createdAt" | "updatedAt">>,
+  id: string,
+  data: Partial<Omit<RecipeEntity, "id" | "bookmarked" | "createdAt" | "updatedAt">>
 ): Promise<RecipeEntity | null> => {
-  const fields = [];
+  const fields: string[] = [];
   const values: unknown[] = [];
   let i = 1;
 
   for (const [key, val] of Object.entries(data)) {
-    if (val !== undefined && key !== "id") {
-      fields.push(`${key} = $${i++}`);
+    const column = COLUMN_MAP[key as keyof typeof COLUMN_MAP];
+    if (val !== undefined && column) {
+      fields.push(`${column} = $${i++}`);
       values.push(val);
     }
   }
 
-  values.push(data.id);
-  const res = await query(
+  if (fields.length === 0) {
+    return await findById(id);
+  }
+
+  fields.push(`updated_at = CURRENT_TIMESTAMP`);
+  values.push(id);
+
+  const res = await query<RecipeRow>(
     `UPDATE recipes SET ${fields.join(", ")} WHERE id = $${i} RETURNING *;`,
-    values,
+    values
   );
 
   if (res.length === 0) {
     logger.warn("Recipe not found for update", {
       context: "RecipeRepository",
-      recipeId: data.id,
+      recipeId: id,
     });
     return null;
   }
 
-  return res[0] as RecipeEntity;
+  return mapRowToEntity(res[0]);
 };
 
 /**
@@ -476,9 +517,10 @@ export const update = async (
  * @returns The deleted recipe object or null if not found
  */
 export const deleteById = async (id: string): Promise<RecipeEntity | null> => {
-  const res = await query("DELETE FROM recipes WHERE id = $1 RETURNING *", [
-    id,
-  ]);
+  const res = await query<RecipeRow>(
+    "DELETE FROM recipes WHERE id = $1 RETURNING *",
+    [id]
+  );
 
   if (res.length === 0) {
     logger.warn("Recipe not found for deletion", {
@@ -488,5 +530,5 @@ export const deleteById = async (id: string): Promise<RecipeEntity | null> => {
     return null;
   }
 
-  return res[0] as RecipeEntity;
+  return mapRowToEntity(res[0]);
 };

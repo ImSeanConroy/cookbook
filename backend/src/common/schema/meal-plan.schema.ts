@@ -1,140 +1,65 @@
 import { z } from "zod";
+import { registry } from "../../lib/openapi";
 import {
-  cuisinesEnum,
-  difficultiesEnum,
-  mealTypesEnum,
-} from "./recipe.schema";
+  COOK_TIME_BUCKETS,
+  CUISINES,
+  DIFFICULTIES,
+  MEAL_TYPES,
+  PORTION_PRESETS,
+} from "../constants/recipe.constants";
 
-/**
- * @openapi
- * components:
- *   schemas:
- *     MealPlanGenerateInput:
- *       type: object
- *       properties:
- *         cuisine:
- *           type: array
- *           items:
- *             type: string
- *             enum: [American, African, Asian, British, Caribbean, European, French, Italian, Latin American, Middle Eastern]
- *           default: []
- *         difficulty:
- *           type: array
- *           items:
- *             type: string
- *             enum: [beginner, intermediate, advanced]
- *           default: []
- *         cookTime:
- *           type: array
- *           items:
- *             type: string
- *             enum: [UNDER_15, BETWEEN_15_AND_30, BETWEEN_30_AND_60, OVER_60]
- *           default: []
- *         portionPreset:
- *           type: string
- *           enum: [2x2, 3x2, 4x2, 4x3]
- *           default: 2x2
- *     MealPlanRecipe:
- *       type: object
- *       required:
- *         - id
- *         - title
- *         - subtitle
- *         - portions
- *         - cookTime
- *         - difficulty
- *         - cuisine
- *         - calories
- *         - imageUrl
- *         - createdAt
- *       properties:
- *         id:
- *           type: string
- *         title:
- *           type: string
- *         subtitle:
- *           type: string
- *         portions:
- *           type: integer
- *         cookTime:
- *           type: integer
- *         difficulty:
- *           type: string
- *           enum: [beginner, intermediate, advanced]
- *         cuisine:
- *           type: string
- *         calories:
- *           type: integer
- *           nullable: true
- *         imageUrl:
- *           type: string
- *           format: uri
- *         createdAt:
- *           type: string
- *           format: date-time
- *     WeeklyMeal:
- *       type: object
- *       required:
- *         - portions
- *         - recipe
- *       properties:
- *         portions:
- *           type: integer
- *         recipe:
- *           $ref: '#/components/schemas/MealPlanRecipe'
- *     WeeklyMealPlanMeta:
- *       type: object
- *       required:
- *         - portionPreset
- *         - totalMeals
- *         - totalPortions
- *         - generatedAt
- *       properties:
- *         portionPreset:
- *           type: string
- *           enum: [2x2, 3x2, 4x2, 4x3]
- *         totalMeals:
- *           type: integer
- *         totalPortions:
- *           type: integer
- *         generatedAt:
- *           type: string
- *           format: date-time
- *     WeeklyMealPlan:
- *       type: object
- *       required:
- *         - meals
- *         - metadata
- *       properties:
- *         meals:
- *           type: array
- *           items:
- *             $ref: '#/components/schemas/WeeklyMeal'
- *         metadata:
- *           $ref: '#/components/schemas/WeeklyMealPlanMeta'
- *     MealPlanGenerateResponse:
- *       type: object
- *       required:
- *         - message
- *         - mealPlan
- *       properties:
- *         message:
- *           type: string
- *         mealPlan:
- *           $ref: '#/components/schemas/WeeklyMealPlan'
- */
+export const generateMealPlanSchema = registry.register(
+  "MealPlanGenerateInput",
+  z.object({
+    mealTypes: z.array(z.enum(MEAL_TYPES)).default([]),
+    cuisine: z.array(z.enum(CUISINES)).default([]),
+    difficulty: z.array(z.enum(DIFFICULTIES)).default([]),
+    cookTime: z.array(z.enum(COOK_TIME_BUCKETS)).default([]),
+    portionPreset: z.enum(PORTION_PRESETS).default("2x2"),
+  })
+);
 
-const cookTimeEnum = [
-  "UNDER_15",
-  "BETWEEN_15_AND_30",
-  "BETWEEN_30_AND_60",
-  "OVER_60",
-] as const;
+export const mealPlanRecipeSchema = registry.register(
+  "MealPlanRecipe",
+  z.object({
+    id: z.string(),
+    title: z.string(),
+    subtitle: z.string(),
+    portions: z.number().int(),
+    cookTime: z.number().int(),
+    difficulty: z.enum(DIFFICULTIES),
+    cuisine: z.string(),
+    calories: z.number().int().nullable(),
+    imageUrl: z.url(),
+    createdAt: z.iso.datetime(),
+  })
+);
 
-export const generateMealPlanSchema = z.object({
-  mealTypes: z.array(z.enum(mealTypesEnum)).default([]),
-  cuisine: z.array(z.enum(cuisinesEnum)).default([]),
-  difficulty: z.array(z.enum(difficultiesEnum)).default([]),
-  cookTime: z.array(z.enum(cookTimeEnum)).default([]),
-  portionPreset: z.enum(["2x2", "3x2", "4x2", "4x3"]).default("2x2"),
-});
+export const weeklyMealSchema = registry.register(
+  "WeeklyMeal",
+  z.object({
+    portions: z.number().int(),
+    recipe: mealPlanRecipeSchema,
+  })
+);
+
+export const weeklyMealPlanSchema = registry.register(
+  "WeeklyMealPlan",
+  z.object({
+    meals: z.array(weeklyMealSchema),
+    metadata: z.object({
+      portionPreset: z.enum(PORTION_PRESETS),
+      totalMeals: z.number().int(),
+      totalPortions: z.number().int(),
+      generatedAt: z.iso.datetime(),
+    }),
+  })
+);
+
+export type PortionPreset = (typeof PORTION_PRESETS)[number];
+
+export type GenerateMealPlanInput = z.infer<typeof generateMealPlanSchema>;
+
+export type MealPlanRecipe = z.infer<typeof mealPlanRecipeSchema>;
+export type WeeklyMeal = z.infer<typeof weeklyMealSchema>;
+export type WeeklyMealPlan = z.infer<typeof weeklyMealPlanSchema>;

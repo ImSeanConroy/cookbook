@@ -1,329 +1,51 @@
 import { z } from "zod";
+import { registry } from "../../lib/openapi";
+import {
+  COOK_TIME_BUCKETS,
+  CUISINES,
+  DIETARY_PREFERENCES,
+  DIFFICULTIES,
+  MEAL_TYPES,
+} from "../constants/recipe.constants";
 
-/**
- * @openapi
- * components:
- *   schemas:
- *     StatusResponse:
- *       type: object
- *       required:
- *         - status
- *       properties:
- *         status:
- *           type: string
- *           example: ok
- *     Ingredient:
- *       type: object
- *       required:
- *         - name
- *         - quantity
- *         - unit
- *       properties:
- *         name:
- *           type: string
- *         quantity:
- *           type: number
- *         unit:
- *           type: string
- *         optional:
- *           type: boolean
- *           default: false
- *     RecipeMeta:
- *       type: object
- *       required:
- *         - cookTime
- *         - servings
- *         - difficulty
- *         - mealTypes
- *         - dietaryPreferences
- *         - cuisine
- *       properties:
- *         cookTime:
- *           type: integer
- *           minimum: 0
- *         servings:
- *           type: integer
- *           minimum: 1
- *         difficulty:
- *           type: string
- *           enum: [beginner, intermediate, advanced]
- *         mealTypes:
- *           type: array
- *           items:
- *             type: string
- *             enum: [breakfast, brunch, lunch, dinner, snack, dessert, appetizer]
- *         dietaryPreferences:
- *           type: array
- *           items:
- *             type: string
- *             enum: [vegetarian, vegan, gluten-free, keto, pescatarian, paleo, low-carb, dairy-free]
- *         cuisine:
- *           type: string
- *           enum: [American, African, Asian, British, Caribbean, European, French, Italian, Latin American, Middle Eastern]
- *     RecipeNutrition:
- *       type: object
- *       required:
- *         - calories
- *         - protein
- *         - carbs
- *         - fat
- *         - sugars
- *         - fiber
- *         - saturatedFat
- *         - sodium
- *       properties:
- *         calories:
- *           type: integer
- *           nullable: true
- *         protein:
- *           type: number
- *           nullable: true
- *         carbs:
- *           type: number
- *           nullable: true
- *         fat:
- *           type: number
- *           nullable: true
- *         sugars:
- *           type: number
- *           nullable: true
- *         fiber:
- *           type: number
- *           nullable: true
- *         saturatedFat:
- *           type: number
- *           nullable: true
- *         sodium:
- *           type: integer
- *           nullable: true
- *     RecipeMedia:
- *       type: object
- *       required:
- *         - imageUrl
- *       properties:
- *         imageUrl:
- *           type: string
- *           format: uri
- *     RecipeInput:
- *       type: object
- *       required:
- *         - title
- *         - subtitle
- *         - description
- *         - meta
- *         - nutrition
- *         - media
- *         - ingredients
- *         - steps
- *       properties:
- *         title:
- *           type: string
- *         subtitle:
- *           type: string
- *         description:
- *           type: string
- *         meta:
- *           $ref: '#/components/schemas/RecipeMeta'
- *         nutrition:
- *           $ref: '#/components/schemas/RecipeNutrition'
- *         media:
- *           $ref: '#/components/schemas/RecipeMedia'
- *         ingredients:
- *           type: array
- *           items:
- *             $ref: '#/components/schemas/Ingredient'
- *         steps:
- *           type: array
- *           items:
- *             type: string
- *     UpdateRecipe:
- *       allOf:
- *         - $ref: '#/components/schemas/RecipeInput'
- *     RecipeResponse:
- *       allOf:
- *         - $ref: '#/components/schemas/RecipeInput'
- *         - type: object
- *           required:
- *             - id
- *             - timestamps
- *           properties:
- *             id:
- *               type: string
- *             timestamps:
- *               type: object
- *               required:
- *                 - createdAt
- *                 - updatedAt
- *               properties:
- *                 createdAt:
- *                   type: string
- *                   format: date-time
- *                 updatedAt:
- *                   type: string
- *                   format: date-time
- *     RecipeMutationResponse:
- *       type: object
- *       required:
- *         - message
- *         - recipe
- *       properties:
- *         message:
- *           type: string
- *         recipe:
- *           $ref: '#/components/schemas/RecipeResponse'
- *     RecipeListMeta:
- *       type: object
- *       required:
- *         - totalItems
- *         - currentPage
- *         - totalPages
- *         - pageSize
- *       properties:
- *         totalItems:
- *           type: integer
- *         currentPage:
- *           type: integer
- *         totalPages:
- *           type: integer
- *         pageSize:
- *           type: integer
- *     RecipeFilters:
- *       type: object
- *       properties:
- *         difficulty:
- *           type: array
- *           items:
- *             type: string
- *         cuisine:
- *           type: array
- *           items:
- *             type: string
- *         mealTypes:
- *           type: array
- *           items:
- *             type: string
- *         dietaryPreferences:
- *           type: array
- *           items:
- *             type: string
- *         cookTime:
- *           type: array
- *           items:
- *             type: string
- *         sortBy:
- *           type: string
- *     RecipeListResponse:
- *       type: object
- *       required:
- *         - message
- *         - recipes
- *         - meta
- *         - filters
- *       properties:
- *         message:
- *           type: string
- *         recipes:
- *           type: array
- *           items:
- *             $ref: '#/components/schemas/RecipeResponse'
- *         meta:
- *           $ref: '#/components/schemas/RecipeListMeta'
- *         filters:
- *           $ref: '#/components/schemas/RecipeFilters'
- *     DeleteResponse:
- *       type: object
- *       required:
- *         - message
- *       properties:
- *         message:
- *           type: string
- */
+const csvEnumArray = <T extends readonly [string, ...string[]]>(values: T) =>
+  z
+    .string()
+    .optional()
+    .transform((val) =>
+      val ? val.split(",").map((s) => s.trim()).filter(Boolean) : undefined
+    )
+    .pipe(z.array(z.enum(values)).optional());
 
-// --------------------
-// Enums / constants
-// --------------------
-export const cuisinesEnum = [
-  "American",
-  "African",
-  "Asian",
-  "British",
-  "Caribbean",
-  "European",
-  "French",
-  "Italian",
-  "Latin American",
-  "Middle Eastern",
-] as const;
-
-export const difficultiesEnum = ["beginner", "intermediate", "advanced"] as const;
-
-export const mealTypesEnum = [
-  "breakfast",
-  "brunch",
-  "lunch",
-  "dinner",
-  "snack",
-  "dessert",
-  "appetizer",
-] as const;
-
-export const dietaryPreferencesEnum = [
-  "vegetarian",
-  "vegan",
-  "gluten-free",
-  "keto",
-  "pescatarian",
-  "paleo",
-  "low-carb",
-  "dairy-free",
-] as const;
-
-// --------------------
-// Field Schemas
-// --------------------
 export const recipeIdSchema = z.string().trim().min(1);
-export const titleSchema = z.string().trim().min(1).max(100);
-export const subtitleSchema = z.string().trim().min(1).max(150);
-export const descriptionSchema = z.string().trim().min(1);
-export const imageUrlSchema = z.string().url();
 
-export const cookTimeSchema = z.number().int().nonnegative();
-export const servingsSchema = z.number().int().positive();
-export const includeInMealPlanSchema = z.boolean().optional();
-
-export const difficultySchema = z.enum(difficultiesEnum);
-export const cuisineSchema = z.enum(cuisinesEnum);
-export const mealTypeSchema = z.array(z.enum(mealTypesEnum));
-export const dietaryPreferenceSchema = z.array(z.enum(dietaryPreferencesEnum));
-
-export const stepsSchema = z.array(z.string().trim().min(1));
-export const ingredientsSchema = z.array(
+export const ingredientSchema = registry.register(
+  "Ingredient",
   z.object({
     name: z.string().trim().min(1),
     quantity: z.number(),
     unit: z.string().trim().min(1),
-    optional: z.boolean().default(false).optional(),
-  }),
+    optional: z.boolean().optional().default(false),
+  })
 );
 
-// --------------------
-// Create / Update Recipe Schemas
-// --------------------
-export const createRecipeSchema = z.object({
-  title: titleSchema,
-  subtitle: subtitleSchema,
-  description: descriptionSchema,
-  meta: z.object({
-    cookTime: cookTimeSchema,
-    servings: servingsSchema,
-    difficulty: difficultySchema,
-    includeInMealPlan: includeInMealPlanSchema,
-    mealTypes: mealTypeSchema,
-    dietaryPreferences: dietaryPreferenceSchema,
-    cuisine: cuisineSchema,
-  }),
-  nutrition: z.object({
-    calories: z.number().int().positive().nullable(),
+export const recipeMetaSchema = registry.register(
+  "RecipeMeta",
+  z.object({
+    cookTime: z.number().int().nonnegative(),
+    servings: z.number().int().positive(),
+    difficulty: z.enum(DIFFICULTIES),
+    includeInMealPlan: z.boolean().default(false),
+    mealTypes: z.array(z.enum(MEAL_TYPES)),
+    dietaryPreferences: z.array(z.enum(DIETARY_PREFERENCES)),
+    cuisine: z.enum(CUISINES),
+  })
+);
+
+export const recipeNutritionSchema = registry.register(
+  "RecipeNutrition",
+  z.object({
+    calories: z.number().int().nonnegative().nullable(),
     protein: z.number().nonnegative().nullable(),
     carbs: z.number().nonnegative().nullable(),
     fat: z.number().nonnegative().nullable(),
@@ -331,46 +53,107 @@ export const createRecipeSchema = z.object({
     fiber: z.number().nonnegative().nullable(),
     saturatedFat: z.number().nonnegative().nullable(),
     sodium: z.number().int().nonnegative().nullable(),
-  }),
-  media: z.object({
-    imageUrl: imageUrlSchema,
-  }),
-  ingredients: ingredientsSchema,
-  steps: stepsSchema,
-});
+  })
+);
 
-export const updateRecipeSchema = createRecipeSchema.partial();
+export const recipeMediaSchema = registry.register(
+  "RecipeMedia",
+  z.object({
+    imageUrl: z.url(),
+  })
+);
 
-// --------------------
-// Query / Filter Schema for getAllRecipes
-// --------------------
+export const createRecipeSchema = registry.register(
+  "RecipeInput",
+  z.object({
+    title: z.string().trim().min(1).max(100),
+    subtitle: z.string().trim().min(1).max(150),
+    description: z.string().trim().min(1),
+    meta: recipeMetaSchema,
+    nutrition: recipeNutritionSchema,
+    media: recipeMediaSchema,
+    ingredients: z.array(ingredientSchema),
+    steps: z.array(z.string().trim().min(1)),
+  })
+);
+
+export const updateRecipeSchema = registry.register(
+  "UpdateRecipe",
+  z.object({
+    title: z.string().trim().min(1).max(100).optional(),
+    subtitle: z.string().trim().min(1).max(150).optional(),
+    description: z.string().trim().min(1).optional(),
+    meta: recipeMetaSchema.partial().optional(),
+    nutrition: recipeNutritionSchema.partial().optional(),
+    media: recipeMediaSchema.partial().optional(),
+    ingredients: z.array(ingredientSchema).optional(),
+    steps: z.array(z.string().trim().min(1)).optional(),
+  })
+);
+
+export const recipeResponseSchema = registry.register(
+  "RecipeResponse",
+  createRecipeSchema.extend({
+    id: z.string(),
+    bookmarked: z.boolean(),
+    timestamps: z.object({
+      createdAt: z.iso.datetime(),
+      updatedAt: z.iso.datetime(),
+    }),
+  })
+);
+
+export const deleteResponseSchema = registry.register(
+  "DeleteResponse",
+  z.object({
+    message: z.string(),
+  })
+);
+
 export const getAllRecipesQuerySchema = z.object({
-  page: z.string().regex(/^\d+$/).transform(Number).default("1"),
-  limit: z.string().regex(/^\d+$/).transform(Number).default("12"),
-  query: z.string().optional(),
-  difficulty: z
-    .string()
-    .optional()
-    .transform((val) => (val ? val.split(",") : undefined)),
-  cuisine: z
-    .string()
-    .optional()
-    .transform((val) => (val ? val.split(",") : undefined)),
-  mealTypes: z
-    .string()
-    .optional()
-    .transform((val) => (val ? val.split(",") : undefined)),
-  dietaryPreferences: z
-    .string()
-    .optional()
-    .transform((val) => (val ? val.split(",") : undefined)),
-  cookTime: z
-    .string()
-    .optional()
-    .transform((val) => (val ? val.split(",") : undefined)),
-  sortBy: z.string().optional().default("newest"),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(12),
+  query: z.string().trim().optional(),
+  difficulty: csvEnumArray(DIFFICULTIES),
+  cuisine: csvEnumArray(CUISINES),
+  mealTypes: csvEnumArray(MEAL_TYPES),
+  dietaryPreferences: csvEnumArray(DIETARY_PREFERENCES),
+  cookTime: csvEnumArray(COOK_TIME_BUCKETS),
+  sortBy: z.enum(["newest", "oldest", "az", "za"]).default("newest"),
   isBookmarked: z
-    .string()
+    .enum(["true", "false"])
     .optional()
-    .transform((val) => val === "true"),
+    .transform((v) => (v === undefined ? undefined : v === "true")),
 });
+
+export const recipeSummarySchema = registry.register(
+  "RecipeSummary",
+  z.object({
+    id: z.string(),
+    title: z.string(),
+    subtitle: z.string(),
+    cookTime: z.number().int().nonnegative(),
+    difficulty: z.enum(DIFFICULTIES),
+    cuisine: z.enum(CUISINES),
+    calories: z.number().int().nullable(),
+    imageUrl: z.url(),
+    bookmarked: z.boolean(),
+    createdAt: z.iso.datetime(),
+  })
+);
+
+export type RecipeSummary = z.infer<typeof recipeSummarySchema>;
+
+export type Cuisine = (typeof CUISINES)[number];
+export type DifficultyLevel = (typeof DIFFICULTIES)[number];
+export type MealType = (typeof MEAL_TYPES)[number];
+export type DietaryPreference = (typeof DIETARY_PREFERENCES)[number];
+export type CookTimeBucket = (typeof COOK_TIME_BUCKETS)[number];
+export type Ingredient = z.infer<typeof ingredientSchema>;
+
+export type RecipeInput = z.infer<typeof createRecipeSchema>;
+export type CreateRecipeInput = z.input<typeof createRecipeSchema>;
+export type UpdateRecipeInput = z.infer<typeof updateRecipeSchema>;
+
+export type RecipeResponse = z.infer<typeof recipeResponseSchema>;
+export type GetAllRecipesQuery = z.infer<typeof getAllRecipesQuerySchema>;
