@@ -1,16 +1,20 @@
 import { createContext, useContext, useState } from "react";
 import type { ReactNode } from "react";
 
+export type SettingsTab = "account" | "security" | "social" | "sessions" | "billing" | "appearance" | "notifications"
+
 export type ModalType =
   | "showRecipe"
   | "createRecipe"
   | "editRecipe"
   | "deleteRecipe"
-  | "generateMealPlan";
+  | "generateMealPlan"
+  | "settings";
 
 interface ModalDataType {
   recipeId?: string;
   recipeTitle?: string;
+  settingPage?: SettingsTab;
 }
 
 /**
