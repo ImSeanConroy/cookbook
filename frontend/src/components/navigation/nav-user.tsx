@@ -8,6 +8,7 @@ import {
   LogOut,
   CalendarDays,
   User,
+  Palette,
 } from "lucide-react"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import {
@@ -100,26 +101,26 @@ const NavUser = () => {
 
               <DropdownMenuGroup>
                 <DropdownMenuItem
-                  // onClick={() => onOpen("settings", { settingPage: "account" })}
+                  onClick={() => onOpen("settings", { settingPage: "account" })}
                   aria-label="My Profile"
                 >
                   <User className="size-4" />
                   Profile
                 </DropdownMenuItem>
                 <DropdownMenuItem
-                  // onClick={() => onOpen("settings", { settingPage: "security" })}
+                  onClick={() => onOpen("settings", { settingPage: "security" })}
                   aria-label="Security Settings"
                 >
                   <Lock className="size-4" />
                   Security
                 </DropdownMenuItem>
-                {/* <DropdownMenuItem
+                <DropdownMenuItem
                   onClick={() => onOpen("settings", { settingPage: "appearance" })}
                   aria-label="Appearance Settings"
                 >
                   <Palette className="size-4" />
                   Appearance
-                </DropdownMenuItem> */}
+                </DropdownMenuItem>
               </DropdownMenuGroup>
 
               <DropdownMenuSeparator className="bg-muted-foreground/40" />

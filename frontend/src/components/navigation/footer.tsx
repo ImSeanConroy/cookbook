@@ -1,4 +1,5 @@
 
+import { AUTH_ROUTES, PROTECTED_ROUTES } from "@/routes/common/route-paths";
 import { Link } from "react-router-dom";
 
 interface FooterProps {
@@ -18,15 +19,15 @@ const Footer = ({ spaced = false }: FooterProps) => {
         {!spaced && <p>© {year} Cookbook</p>}
 
         <nav className="flex flex-wrap items-center gap-5">
-          <Link to="/terms" className="hover:text-foreground transition-colors">
+          <Link to={PROTECTED_ROUTES.NOT_IMPLEMENTED} className="hover:text-foreground transition-colors">
             Terms of Use
           </Link>
 
-          <Link to="/privacy" className="hover:text-foreground transition-colors">
+          <Link to={PROTECTED_ROUTES.NOT_IMPLEMENTED} className="hover:text-foreground transition-colors">
             Privacy Policy
           </Link>
 
-          <Link to="/cookies" className="hover:text-foreground transition-colors">
+          <Link to={PROTECTED_ROUTES.NOT_IMPLEMENTED} className="hover:text-foreground transition-colors">
             Cookie Policy
           </Link>
 

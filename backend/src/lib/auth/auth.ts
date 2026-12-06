@@ -11,6 +11,9 @@ export const auth = betterAuth({
   database: pool,
 
   user: {
+    deleteUser: {
+      enabled: true,
+    },
     fields: {
       emailVerified: "email_verified",
       createdAt: "created_at",

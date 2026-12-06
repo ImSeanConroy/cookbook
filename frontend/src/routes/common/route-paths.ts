@@ -7,6 +7,7 @@ export const AUTH_ROUTES = {
 
 export const PROTECTED_ROUTES = {
   DASHBOARD: "/recipes",
+  NOT_IMPLEMENTED: "/not-implemented",
 } as const;
 
 export const getContactDetailPath = (contactId: string) => `/contacts/${contactId}`

@@ -1,0 +1,162 @@
+"use client"
+
+import z from "zod"
+import { useEffect } from "react"
+import { Controller, useForm } from "react-hook-form"
+import { zodResolver } from "@hookform/resolvers/zod"
+// import { toast } from "sonner"
+import { Mail, User } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import SettingsHeader from "@/components/settings/settings-header"
+import { Input } from "@/components/ui/input"
+import {
+  Field,
+  FieldContent,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field"
+import { Spinner } from "@/components/ui/spinner"
+
+import { authClient } from "@/lib/auth/auth-client"
+import AccountDeletion from "@/components/settings/account-deletion"
+import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+
+const profileSchema = z.object({
+  name: z.string().min(2, { message: "Please enter your name" }),
+})
+
+type ProfileSchema = z.infer<typeof profileSchema>
+
+interface ProfileSettingsTabProps {
+  user: {
+    name: string
+    email: string
+  }
+  onSaved: () => Promise<void> | void
+}
+
+const ProfileSettingsTab = ({ user, onSaved }: ProfileSettingsTabProps) => {
+  const form = useForm<ProfileSchema>({
+    resolver: zodResolver(profileSchema),
+    defaultValues: {
+      name: user.name,
+    },
+  })
+
+  useEffect(() => {
+    form.reset({
+      name: user.name,
+    })
+  }, [user.name, user.email, form])
+
+  const saveProfile = async (values: ProfileSchema) => {
+    const promises = [
+      authClient.updateUser({
+        name: values.name,
+      }),
+    ]
+    const result = await Promise.all(promises)
+    const profileResult = result[0]
+
+    if (profileResult.error) {
+      // toast.error(profileResult.error.message || "Failed to update profile")
+      return
+    }
+
+    void onSaved()
+  }
+
+  const initials = user?.name
+    ? user.name
+      .split(" ")
+      .map((n) => n[0])
+      .join("")
+      .toUpperCase()
+      .slice(0, 2)
+    : "?"
+
+  return (
+    <>
+
+    {/* <Separator className="bg-muted-foreground/40" /> */}
+      <SettingsHeader
+        title="Profile Information"
+        description="Update your account's profile information such as name and email address."
+      />
+
+      <div className="flex items-center gap-3 rounded-lg border p-3 border-primary/20 bg-primary/5">
+        <Avatar className="h-11 w-11 text-primary">
+          <AvatarFallback className="bg-primary/10 text-primary text-lg">{initials}</AvatarFallback>
+        </Avatar>
+
+        <div className="min-w-0 space-y-0.5">
+          <div className="flex items-center gap-2">
+            <User className="size-3.5" />
+            <p className="text-sm font-medium">{user.name}</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Mail className="size-3.5 text-muted-foreground" />
+            <p className="text-sm text-muted-foreground">{user.email}</p>
+          </div>
+        </div>
+      </div>
+
+      <SettingsHeader
+        title="Update your profile information."
+        description="Change your name and email address."
+      />
+
+      <div className="space-y-3 rounded-lg border border-muted-foreground/40 p-3">
+        <form className="space-y-5" onSubmit={form.handleSubmit(saveProfile)}>
+          <FieldGroup className="gap-5">
+            <Controller
+              name="name"
+              control={form.control}
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid} className="gap-2">
+                  <FieldLabel htmlFor="settings-name">Name</FieldLabel>
+                  <FieldContent className="gap-2">
+                    <Input
+                      {...field}
+                      id="settings-name"
+                      placeholder="Enter your full name"
+                      aria-invalid={fieldState.invalid}
+                      disabled={form.formState.isSubmitting}
+                    />
+                    {fieldState.invalid && (
+                      <FieldError errors={[fieldState.error]} />
+                    )}
+                  </FieldContent>
+                </Field>
+              )}
+            />
+          </FieldGroup>
+
+          <Button type="submit" disabled={form.formState.isSubmitting} className="w-full">
+            {form.formState.isSubmitting && <Spinner />} Save profile
+          </Button>
+        </form>
+      </div>
+
+
+      <SettingsHeader
+        title="Delete account"
+        description="All your data, personal information, and settings will be deleted."
+      />
+
+      <div className="flex items-start gap-3 rounded-md border border-destructive/30 bg-destructive/5 p-4">
+        <div className="space-y-2">
+          <p className="text-sm text-destructive">
+            Once deleted, your account cannot be recovered. All data
+            including tasks, settings, and subscription will be permanently
+            removed.
+          </p>
+          <AccountDeletion />
+        </div>
+      </div>
+    </>
+  )
+}
+
+export default ProfileSettingsTab
