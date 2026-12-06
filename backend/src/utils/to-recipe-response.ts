@@ -1,8 +1,8 @@
-import {
-  RecipeEntity,
-  RecipeResponse,
+import type { RecipeEntity } from "../common/interface/db.interface";
+import type {
   Ingredient,
-} from "../common/interface/recipe.interface";
+  RecipeResponse,
+} from "../common/schema/recipe.schema";
 
 type RecipeAggregate = RecipeEntity & {
   ingredients: Ingredient[];

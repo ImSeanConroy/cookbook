@@ -3,7 +3,8 @@ dotenv.config();
 
 import connectDatabase, { query } from "../common/config/database.config";
 import { logger } from "../common/config/logger.config";
-import { recipes } from "../data/recipe.data";
+import { createRecipeSchema } from "../common/schema/recipe.schema";
+import { recipes } from "../data/recipe.local.data";
 import { createRecipeService } from "../services/recipe.service";
 
 /**
@@ -32,18 +33,36 @@ async function seedRecipes(): Promise<void> {
     }
     const seedUserId = users[0].id;
 
+    let seededCount = 0;
+
     // Iterate and create recipes
-    for (const recipe of recipes) {
-      const result = await createRecipeService(seedUserId, recipe);
+    for (const rawRecipe of recipes) {
+      const existing = await query<{ id: string }>(
+        `SELECT id FROM recipes WHERE title = $1 LIMIT 1`,
+        [rawRecipe.title]
+      );
+
+      if (existing.length > 0) {
+        logger.info(`Skipping existing recipe: ${rawRecipe.title}`, {
+          context: "RecipeLocalSeeder",
+          recipeId: existing[0].id,
+        });
+        continue;
+      }
+
+      const parsedRecipe = createRecipeSchema.parse(rawRecipe);
+      const result = await createRecipeService(seedUserId, parsedRecipe);
+      seededCount += 1;
+
       logger.info(`Seeded recipe: ${result.title}`, {
         context: "RecipeSeeder",
         recipeId: result.id,
       });
     }
 
-    logger.info(`Recipe seeding completed successfully`, {
+    logger.info("Recipe seeding completed successfully", {
       context: "RecipeSeeder",
-      totalSeeded: recipes.length,
+      totalSeeded: seededCount,
     });
     process.exit(0);
   } catch (error: unknown) {

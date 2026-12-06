@@ -1,15 +1,24 @@
-import { RecipeEntity, RecipeInput } from "../common/interface/recipe.interface";
+import type { RecipeEntity } from "../common/interface/db.interface";
+import type { RecipeInput } from "../common/schema/recipe.schema";
 
+/**
+ * Maps the nested API input (meta / nutrition / media) to the flat shape
+ * used by the repository and the `recipes` table.
+ *
+ * Note: `ingredients` and `steps` are intentionally not included here;
+ * they live in their own tables and are handled separately by the service.
+ */
 export const toRecipeEntity = (
   input: RecipeInput
-): Omit<RecipeEntity, "id" | "createdAt" | "updatedAt"> => ({
+): Omit<RecipeEntity, "id" | "bookmarked" | "createdAt" | "updatedAt"> => ({
   title: input.title,
   subtitle: input.subtitle,
   description: input.description,
   cookTime: input.meta.cookTime,
   servings: input.meta.servings,
   difficulty: input.meta.difficulty,
-  includeInMealPlan: input.meta.includeInMealPlan ?? true,
+  // Zod already applies `.default(false)`, so no fallback is needed here.
+  includeInMealPlan: input.meta.includeInMealPlan,
   mealTypes: input.meta.mealTypes,
   dietaryPreferences: input.meta.dietaryPreferences,
   cuisine: input.meta.cuisine,

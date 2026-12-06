@@ -1,20 +1,22 @@
 import { query } from "../common/config/database.config";
-import { Ingredient } from "../common/interface/recipe.interface";
+import type { Ingredient } from "../common/schema/recipe.schema";
 
 /**
  * Creates a new ingredient for a given recipe.
  *
- * @param recipe_id - The ID of the recipe the ingredient belongs to
+ * @param recipeId - The ID of the recipe the ingredient belongs to
  * @param data - The ingredient data (name and quantity)
  * @returns The created ingredient object
  */
 export const create = async (
-  recipe_id: string,
+  recipeId: string,
   data: Ingredient,
 ): Promise<Ingredient> => {
   const res = await query<Ingredient>(
-    `INSERT INTO ingredients (recipe_id, name, quantity, unit, optional) VALUES ($1, $2, $3, $4, $5) RETURNING name, quantity`,
-    [recipe_id, data.name, data.quantity, data.unit, data.optional || false],
+    `INSERT INTO ingredients (recipe_id, name, quantity, unit, optional) 
+     VALUES ($1, $2, $3, $4, $5) 
+     RETURNING name, quantity, unit, optional`,
+    [recipeId, data.name, data.quantity, data.unit, data.optional ?? false]
   );
 
   return res[0];
@@ -23,15 +25,18 @@ export const create = async (
 /**
  * Retrieves all ingredients associated with a specific recipe.
  *
- * @param recipe_id - The ID of the recipe
+ * @param recipeId - The ID of the recipe
  * @returns An array of ingredient objects
  */
 export const findByRecipeId = async (
-  recipe_id: string,
+  recipeId: string,
 ): Promise<Ingredient[]> => {
   const res = await query<Ingredient>(
-    `SELECT name, quantity, unit, optional FROM ingredients WHERE recipe_id = $1 ORDER BY name ASC`,
-    [recipe_id],
+    `SELECT name, quantity, unit, optional
+     FROM ingredients 
+     WHERE recipe_id = $1 
+     ORDER BY name ASC`,
+    [recipeId],
   );
 
   return res;
@@ -43,8 +48,10 @@ export const findByRecipeId = async (
  * @param recipe_id - The ID of the recipe
  * @returns void
  */
-export const deleteByRecipeId = async (recipe_id: string): Promise<void> => {
+export const deleteByRecipeId = async (
+  recipeId: string
+): Promise<void> => {
   await query(`DELETE FROM ingredients WHERE recipe_id = $1`, [
-    recipe_id,
+    recipeId,
   ]);
 };

@@ -1,6 +1,6 @@
 import * as BookmarkRepo from "../repositories/bookmark.repository";
 import { NotFoundException } from "../utils/app-error";
-import { Bookmark } from "../common/interface/bookmark.interface";
+import type { Bookmark } from "../common/interface/db.interface";
 
 /**
  * Creates a new bookmark for an authenticated user and recipe.

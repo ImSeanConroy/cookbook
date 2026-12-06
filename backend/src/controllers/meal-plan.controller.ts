@@ -17,5 +17,5 @@ export const generateMealPlanController = asyncHandler(
       message: "Meal plan generated successfully",
       mealPlan,
     });
-  },
+  }
 );

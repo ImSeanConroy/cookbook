@@ -1,6 +1,6 @@
-import { RecipeInput } from "../common/interface/recipe.interface";
+import { CreateRecipeInput } from "../common/schema/recipe.schema";
 
-export const recipes: RecipeInput[] = [
+export const recipes: CreateRecipeInput[] = [
   {
     title: "Sticky Hoisin Chicken Thighs",
     subtitle: "with Roasted Broccoli and Red Onion.",

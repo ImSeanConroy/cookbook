@@ -1,10 +1,10 @@
-import {
+import type {
   Ingredient,
   RecipeInput,
   RecipeResponse,
-  Step,
   UpdateRecipeInput,
-} from "../common/interface/recipe.interface";
+} from "../common/schema/recipe.schema";
+import type { Step } from "../common/interface/db.interface";
 import { BadRequestException, NotFoundException } from "../utils/app-error";
 import * as RecipeRepo from "../repositories/recipe.repository";
 import * as IngredientRepo from "../repositories/ingredient.repository";
@@ -22,16 +22,15 @@ import { logger } from "../common/config/logger.config";
  * @throws BadRequestException if creation fails
  */
 export const createRecipeService = async (
-  userId: string,
+  _userId: string,
   body: RecipeInput
 ): Promise<RecipeResponse> => {
   const startTime = Date.now();
-
   const { ingredients, steps } = body;
 
   const entityData = toRecipeEntity(body);
-
   const newRecipe = await RecipeRepo.create(entityData);
+
   if (!newRecipe) {
     logger.error("Failed to create recipe in database", {
       context: "RecipeService",
@@ -44,11 +43,6 @@ export const createRecipeService = async (
     ingredients.map(async (ingredient: Ingredient) => {
       const created = await IngredientRepo.create(newRecipe.id, ingredient);
       if (!created) {
-        logger.error("Failed to create recipe ingredient", {
-          context: "RecipeService",
-          recipeId: newRecipe.id,
-          ingredientName: ingredient.name,
-        });
         throw new BadRequestException("Failed to create recipe ingredient");
       }
       return created;
@@ -64,11 +58,6 @@ export const createRecipeService = async (
     stepsWithNumbers.map(async (step) => {
       const created = await StepRepo.create(newRecipe.id, step);
       if (!created) {
-        logger.error("Failed to create recipe step", {
-          context: "RecipeService",
-          recipeId: newRecipe.id,
-          stepNumber: step.step_number,
-        });
         throw new BadRequestException("Failed to create recipe step");
       }
       return created;
@@ -82,12 +71,11 @@ export const createRecipeService = async (
     bookmarked: false,
   });
 
-  const duration = Date.now() - startTime;
   logger.info("Recipe created successfully", {
     context: "RecipeService",
     recipeId: result.id,
     title: result.title,
-    durationMs: duration,
+    durationMs: Date.now() - startTime,
   });
 
   return result;
@@ -113,10 +101,12 @@ export const getRecipeByIdService = async (
     throw new NotFoundException("Recipe not found");
   }
 
-  const ingredients = await IngredientRepo.findByRecipeId(recipeId);
-  const steps = await StepRepo.findByRecipeId(recipeId);
+  const [ingredients, steps] = await Promise.all([
+    IngredientRepo.findByRecipeId(recipeId),
+    StepRepo.findByRecipeId(recipeId),
+  ]);
 
-  if (!ingredients || !steps) {
+   if (!ingredients || !steps) {
     logger.warn("Recipe ingredients or steps not found", {
       context: "RecipeService",
       recipeId,
@@ -177,7 +167,7 @@ export const getAllRecipesService = async (
       sortBy: filters?.sortBy,
       mealTypes: filters?.mealTypes,
       dietaryPreferences: filters?.dietaryPreferences,
-      userId: userId,
+      userId,
       isBookmarked: filters?.isBookmarked,
     }),
     RecipeRepo.getCount({
@@ -187,19 +177,17 @@ export const getAllRecipesService = async (
       cookTime: filters?.cookTime,
       mealTypes: filters?.mealTypes,
       dietaryPreferences: filters?.dietaryPreferences,
-      userId: userId,
+      userId,
       isBookmarked: filters?.isBookmarked,
     }),
   ]);
 
-  const result = {
+  return {
     data: recipes,
     currentPage: page,
     totalPages: Math.ceil(totalItems / limit),
     totalItems,
   };
-
-  return result;
 };
 
 /**
@@ -218,8 +206,8 @@ export const updateRecipeService = async (
 ): Promise<RecipeResponse> => {
   const startTime = Date.now();
 
-  const existingRecipe = await RecipeRepo.findById(recipeId);
-  if (!existingRecipe) {
+  const existing = await RecipeRepo.findById(recipeId);
+  if (!existing) {
     logger.warn("Recipe not found for update", {
       context: "RecipeService",
       recipeId,
@@ -227,26 +215,28 @@ export const updateRecipeService = async (
     throw new NotFoundException("Recipe not found");
   }
 
-  const {
-    createdAt: _createdAt,
-    updatedAt: _updatedAt,
-    ...safeExistingRecipe
-  } = existingRecipe;
+  const updatedRecipe = await RecipeRepo.update(recipeId, {
+    title: body.title ?? existing.title,
+    subtitle: body.subtitle ?? existing.subtitle,
+    description: body.description ?? existing.description,
+    cookTime: body.meta?.cookTime ?? existing.cookTime,
+    servings: body.meta?.servings ?? existing.servings,
+    difficulty: body.meta?.difficulty ?? existing.difficulty,
+    cuisine: body.meta?.cuisine ?? existing.cuisine,
+    includeInMealPlan: body.meta?.includeInMealPlan ?? existing.includeInMealPlan,
+    mealTypes: body.meta?.mealTypes ?? existing.mealTypes,
+    dietaryPreferences: body.meta?.dietaryPreferences ?? existing.dietaryPreferences,
+    imageUrl: body.media?.imageUrl ?? existing.imageUrl,
+    calories: body.nutrition?.calories !== undefined ? body.nutrition.calories : existing.calories,
+    protein: body.nutrition?.protein !== undefined ? body.nutrition.protein : existing.protein,
+    carbs: body.nutrition?.carbs !== undefined ? body.nutrition.carbs : existing.carbs,
+    fat: body.nutrition?.fat !== undefined ? body.nutrition.fat : existing.fat,
+    sugars: body.nutrition?.sugars !== undefined ? body.nutrition.sugars : existing.sugars,
+    fiber: body.nutrition?.fiber !== undefined ? body.nutrition.fiber : existing.fiber,
+    saturatedFat: body.nutrition?.saturatedFat !== undefined ? body.nutrition.saturatedFat : existing.saturatedFat,
+    sodium: body.nutrition?.sodium !== undefined ? body.nutrition.sodium : existing.sodium,
+  });
 
-  const mergedRecipe = {
-    id: recipeId,
-    title: body.title || safeExistingRecipe.title,
-    subtitle: body.subtitle || safeExistingRecipe.subtitle,
-    description: body.description || safeExistingRecipe.description,
-    cook_time: body.meta?.cookTime || safeExistingRecipe.cookTime,
-    servings: body.meta?.servings || safeExistingRecipe.servings,
-    difficulty: body.meta?.difficulty || safeExistingRecipe.difficulty,
-    cuisine: body.meta?.cuisine || safeExistingRecipe.cuisine,
-    image_url: body.media?.imageUrl || safeExistingRecipe.imageUrl,
-    include_in_meal_plan: body.meta?.includeInMealPlan ?? safeExistingRecipe.includeInMealPlan,
-  };
-
-  const updatedRecipe = await RecipeRepo.update(mergedRecipe);
   if (!updatedRecipe) {
     logger.error("Failed to update recipe", {
       context: "RecipeService",
@@ -263,11 +253,6 @@ export const updateRecipeService = async (
           body.ingredients!.map(async (ingredient) => {
             const created = await IngredientRepo.create(recipeId, ingredient);
             if (!created) {
-              logger.error("Failed to update recipe ingredient", {
-                context: "RecipeService",
-                recipeId,
-                ingredientName: ingredient.name,
-              });
               throw new BadRequestException(
                 "Failed to update recipe ingredient"
               );
@@ -282,19 +267,16 @@ export const updateRecipeService = async (
   const updatedSteps: Step[] = body.steps
     ? await (async () => {
         await StepRepo.deleteByRecipeId(recipeId);
-        const stepsWithNumbers: Step[] = body.steps!.map((instruction, index) => ({
-          step_number: index + 1,
-          instruction,
-        }));
+        const stepsWithNumbers: Step[] = body.steps!.map(
+          (instruction, index) => ({
+            step_number: index + 1,
+            instruction,
+          })
+        );
         return Promise.all(
           stepsWithNumbers.map(async (step) => {
             const created = await StepRepo.create(recipeId, step);
             if (!created) {
-              logger.error("Failed to update recipe step", {
-                context: "RecipeService",
-                recipeId,
-                stepNumber: step.step_number,
-              });
               throw new BadRequestException("Failed to create recipe step");
             }
             return created;
