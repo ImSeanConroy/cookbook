@@ -14,6 +14,7 @@ import { registry } from "../lib/openapi";
 import "../common/schema/recipe.schema";
 import "../common/schema/meal-plan.schema";
 import "../common/schema/recipe-log.schema";
+import "../common/schema/auth.schema";
 
 //  Routes
 import "../routes/bookmark.route";
@@ -21,6 +22,9 @@ import "../routes/meal-plan.route";
 import "../routes/recipe-log.route";
 import "../routes/recipe.route";
 import "../routes/system.route";
+import "../routes/auth.route"
+
+
 import { config } from "../common/config/app.config";
 
 const generator = new OpenApiGeneratorV31(registry.definitions);
@@ -30,12 +34,12 @@ const doc = generator.generateDocument({
   info: {
     title: "Cookbook API",
     version: "1.0.0",
-    description: "API documentation for the Cookbook application",
+    description: "API documentation for the Cookbook application, covering recipes, weekly meal planning, bookmarks, cooking history logs, health checks, and Better Auth authentication.",
     contact: {
-        name: "Sean Conroy",
+      name: "Sean Conroy",
     },
     license: {
-        name: "MIT",
+      name: "MIT",
     },
   },
   servers: [
@@ -47,23 +51,27 @@ const doc = generator.generateDocument({
   tags: [
     {
       name: "Recipes",
-      description: "Create, read, update, and delete recipes.",
+      description: "Create, list, retrieve, update, and delete recipes with filtering and pagination.",
     },
     {
       name: "Meal Plan",
-      description: "Generate weekly meal plans from eligible recipes.",
+      description: "Generate weekly meal plans from eligible recipes using dietary, cuisine, cook time, and portion filters.",
     },
     {
       name: "System",
-      description: "Health and operational endpoints.",
+      description: "Service health and operational status endpoints.",
     },
     {
       name: "Bookmarks",
-      description: "Create and delete recipe bookmarks.",
+      description: "Create and delete recipe bookmarks for the authenticated user.",
     },
     {
       name: "Cooking History",
-      description: "Create, read and delete recipe logs.",
+      description: "Create, retrieve, and delete cooking history logs, ratings, and notes.",
+    },
+    {
+      name: "Authentication",
+      description: "Better Auth routes for email registration, email login, session retrieval, and logout.",
     },
   ]
 });

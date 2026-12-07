@@ -3,7 +3,7 @@
   "info": {
     "title": "Cookbook API",
     "version": "1.0.0",
-    "description": "API documentation for the Cookbook application",
+    "description": "API documentation for the Cookbook application, covering recipes, weekly meal planning, bookmarks, cooking history logs, health checks, and Better Auth authentication.",
     "contact": {
       "name": "Sean Conroy"
     },
@@ -20,23 +20,27 @@
   "tags": [
     {
       "name": "Recipes",
-      "description": "Create, read, update, and delete recipes."
+      "description": "Create, list, retrieve, update, and delete recipes with filtering and pagination."
     },
     {
       "name": "Meal Plan",
-      "description": "Generate weekly meal plans from eligible recipes."
+      "description": "Generate weekly meal plans from eligible recipes using dietary, cuisine, cook time, and portion filters."
     },
     {
       "name": "System",
-      "description": "Health and operational endpoints."
+      "description": "Service health and operational status endpoints."
     },
     {
       "name": "Bookmarks",
-      "description": "Create and delete recipe bookmarks."
+      "description": "Create and delete recipe bookmarks for the authenticated user."
     },
     {
       "name": "Cooking History",
-      "description": "Create, read and delete recipe logs."
+      "description": "Create, retrieve, and delete cooking history logs, ratings, and notes."
+    },
+    {
+      "name": "Authentication",
+      "description": "Better Auth routes for email registration, email login, session retrieval, and logout."
     }
   ],
   "components": {
@@ -153,7 +157,7 @@
               "integer",
               "null"
             ],
-            "exclusiveMinimum": 0
+            "minimum": 0
           },
           "protein": {
             "type": [
@@ -375,7 +379,7 @@
                   "integer",
                   "null"
                 ],
-                "exclusiveMinimum": 0
+                "minimum": 0
               },
               "protein": {
                 "type": [
@@ -501,6 +505,76 @@
         },
         "required": [
           "message"
+        ]
+      },
+      "RecipeSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "subtitle": {
+            "type": "string"
+          },
+          "cookTime": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "difficulty": {
+            "type": "string",
+            "enum": [
+              "beginner",
+              "intermediate",
+              "advanced"
+            ]
+          },
+          "cuisine": {
+            "type": "string",
+            "enum": [
+              "American",
+              "African",
+              "Asian",
+              "British",
+              "Caribbean",
+              "European",
+              "French",
+              "Italian",
+              "Latin American",
+              "Middle Eastern"
+            ]
+          },
+          "calories": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "imageUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "bookmarked": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "subtitle",
+          "cookTime",
+          "difficulty",
+          "cuisine",
+          "calories",
+          "imageUrl",
+          "bookmarked",
+          "createdAt"
         ]
       },
       "MealPlanGenerateInput": {
@@ -756,6 +830,177 @@
             "maximum": 5
           }
         }
+      },
+      "AuthUser": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "name": {
+            "type": "string"
+          },
+          "image": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "emailVerified": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "onboarded": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "name",
+          "emailVerified",
+          "createdAt",
+          "updatedAt",
+          "onboarded"
+        ]
+      },
+      "AuthSession": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "token": {
+            "type": "string"
+          },
+          "ipAddress": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "userAgent": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "userId",
+          "expiresAt",
+          "token",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "SignUpEmailInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8
+          },
+          "image": {
+            "type": "string",
+            "format": "uri"
+          },
+          "callbackURL": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "email",
+          "password"
+        ]
+      },
+      "SignInEmailInput": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1
+          },
+          "rememberMe": {
+            "type": "boolean"
+          },
+          "callbackURL": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "SessionResponse": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/AuthUser"
+          },
+          "session": {
+            "$ref": "#/components/schemas/AuthSession"
+          }
+        },
+        "required": [
+          "user",
+          "session"
+        ]
+      },
+      "SignOutResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "success"
+        ]
       },
       "Bookmark": {
         "type": "object",
@@ -1267,7 +1512,7 @@
                     "recipes": {
                       "type": "array",
                       "items": {
-                        "$ref": "#/components/schemas/RecipeResponse"
+                        "$ref": "#/components/schemas/RecipeSummary"
                       }
                     },
                     "meta": {
@@ -1464,6 +1709,141 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/sign-up/email": {
+      "post": {
+        "summary": "Register a new user with email and password",
+        "tags": [
+          "Authentication"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignUpEmailInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "User registered successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "user": {
+                      "$ref": "#/components/schemas/AuthUser"
+                    },
+                    "token": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "user"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/sign-in/email": {
+      "post": {
+        "summary": "Sign in with email and password",
+        "tags": [
+          "Authentication"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignInEmailInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Signed in successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "redirect": {
+                      "type": "boolean"
+                    },
+                    "url": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "token": {
+                      "type": "string"
+                    },
+                    "user": {
+                      "$ref": "#/components/schemas/AuthUser"
+                    }
+                  },
+                  "required": [
+                    "token",
+                    "user"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/sign-out": {
+      "post": {
+        "summary": "Sign out the current session",
+        "tags": [
+          "Authentication"
+        ],
+        "responses": {
+          "200": {
+            "description": "Signed out successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignOutResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/get-session": {
+      "get": {
+        "summary": "Get the current active session and user",
+        "tags": [
+          "Authentication"
+        ],
+        "responses": {
+          "200": {
+            "description": "Current session (or null if unauthenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResponse"
                 }
               }
             }
