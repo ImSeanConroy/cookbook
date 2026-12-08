@@ -30,7 +30,6 @@ CREATE TABLE recipe_logs (
     recipe_id UUID NOT NULL,
     note TEXT,
     cooking_result cooking_result NOT NULL DEFAULT 'success',
-    rating SMALLINT CHECK (rating BETWEEN 1 AND 5),
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     FOREIGN KEY (user_id) REFERENCES "user"(id) ON DELETE CASCADE,

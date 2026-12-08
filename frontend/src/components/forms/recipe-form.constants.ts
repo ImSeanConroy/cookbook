@@ -1,4 +1,4 @@
-import type { NutritionFieldName } from "./create-recipe-form.schema";
+import type { NutritionFieldName } from "./recipe-form.schema";
 
 export const nutritionFields: NutritionFieldName[] = [
   "calories",

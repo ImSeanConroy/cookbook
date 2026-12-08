@@ -1,114 +1,46 @@
 "use client";
 
-import { createContext, useContext, useState, useEffect, useCallback } from "react";
+import { createContext, useContext, useState } from "react";
 import type { ReactNode } from "react";
-import { config } from "@/config";
-import type { RecipeSummaryType } from "@/types/recipe";
 
-type Filters = {
-  page: number;
-  limit: number;
-  query?: string;
-  cuisine?: string[];
-  difficulty?: string[];
-  mealTypes?: string[];
-  dietaryPreferences?: string[];
-  cookTime?: string[];
-  isBookmarked?: boolean;
-};
+import { useRecipeList } from "@/hooks/queries/use-recipe-queries";
+import type { RecipeFilters } from "@/lib/api/recipes";
+import type { RecipeSummaryType } from "@/types/recipe";
 
 type RecipesContextType = {
   recipes: RecipeSummaryType[];
   isLoading: boolean;
   error: string | null;
-  filters: Filters;
-  setFilters: React.Dispatch<React.SetStateAction<Filters>>;
+  filters: RecipeFilters;
+  setFilters: React.Dispatch<React.SetStateAction<RecipeFilters>>;
   totalPages: number;
   totalCount: number;
-  refreshRecipes: () => Promise<void>;
 };
 
 const RecipesContext = createContext<RecipesContextType | undefined>(undefined);
 
+/**
+ * Owns the recipe list filters and exposes the matching page of recipes.
+ * The list refreshes automatically when recipe mutations invalidate it.
+ */
 export const RecipesProvider = ({ children }: { children: ReactNode }) => {
-  const [recipes, setRecipes] = useState<RecipeSummaryType[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [totalPages, setTotalPages] = useState(1);
-  const [totalCount, setTotalCount] = useState(0);
-
-  const [filters, setFilters] = useState<Filters>({
+  const [filters, setFilters] = useState<RecipeFilters>({
     page: 1,
     limit: 12,
   });
 
-  /**
-   * Fetch all recipe
-   */
-  const fetchRecipes = useCallback(async (signal?: AbortSignal) => {
-    setIsLoading(true);
-
-    try {
-      const params = new URLSearchParams();
-
-      Object.entries(filters).forEach(([key, value]) => {
-        if (!value) return;
-
-        if (Array.isArray(value)) {
-          if (value.length > 0) {
-            params.append(key, value.join(","));
-          }
-        } else {
-          params.append(key, String(value));
-        }
-      });
-
-      const res = await fetch(`${config.BASE_URL}/api/recipe?${params.toString()}`, {
-        credentials: "include",
-        signal: signal ? signal : undefined,
-      });
-
-      if (!res.ok) throw new Error("Failed to fetch recipes");
-
-      const json = await res.json();
-
-      setRecipes(json.recipes || []);
-      setTotalPages(json.meta.totalPages || 1);
-      setTotalCount(json.meta.totalItems || 0);
-      setError(null);
-    } catch (err: unknown) {
-      const isAbortError = err instanceof Error && err.name === "AbortError";
-      if (!isAbortError) {
-        const message = err instanceof Error ? err.message : "Something went wrong.";
-        setError(message);
-        setRecipes([]);
-      }
-    } finally {
-      setIsLoading(false);
-    }
-  }, [filters]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    void fetchRecipes(controller.signal);
-    return () => controller.abort();
-  }, [fetchRecipes]);
-
-  const refreshRecipes = useCallback(async () => {
-    await fetchRecipes();
-  }, [fetchRecipes]);
+  const { data, isPending, isPlaceholderData, error } = useRecipeList(filters);
 
   return (
     <RecipesContext.Provider
       value={{
-        recipes,
-        isLoading,
-        error,
+        recipes: data?.recipes ?? [],
+        isLoading: isPending || isPlaceholderData,
+        error: error?.message ?? null,
         filters,
         setFilters,
-        totalPages,
-        totalCount,
-        refreshRecipes,
+        totalPages: data?.totalPages ?? 1,
+        totalCount: data?.totalCount ?? 0,
       }}
     >
       {children}

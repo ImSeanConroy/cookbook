@@ -278,7 +278,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"note\": \"Example\",\n    \"cookingResult\": \"success\", \n    \"rating\": 5\n}",
+              "raw": "{\n    \"note\": \"Example\",\n    \"cooking_result\": \"success\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -286,13 +286,14 @@
               }
             },
             "url": {
-              "raw": "{{baseUrl}}/api/cooking-history/:recipeId",
+              "raw": "{{baseUrl}}/api/cooking-history/recipe/:recipeId",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
                 "cooking-history",
+                "recipe",
                 ":recipeId"
               ],
               "variable": [
@@ -311,13 +312,14 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/cooking-history/:recipeId",
+              "raw": "{{baseUrl}}/api/cooking-history/recipe/:recipeId",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
                 "cooking-history",
+                "recipe",
                 ":recipeId"
               ],
               "variable": [

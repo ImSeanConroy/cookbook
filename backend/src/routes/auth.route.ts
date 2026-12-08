@@ -9,7 +9,7 @@ import {
   signUpEmailInputSchema,
 } from "../common/schema/auth.schema";
 
-const AUTH_BASE_PATH = "/api/auth";
+const AUTH_BASE_PATH = "/auth";
 
 registry.registerPath({
   method: "post",

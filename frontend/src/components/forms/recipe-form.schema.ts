@@ -4,6 +4,7 @@ export const ingredientSchema = z.object({
   name: z.string().trim().min(1, "Ingredient name is required"),
   quantity: z.number().min(0, "Quantity must be 0 or greater"),
   unit: z.string().trim().min(1, "Unit is required"),
+  optional: z.boolean().optional(),
 });
 
 export const recipeFormSchema = z.object({

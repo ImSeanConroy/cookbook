@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Bookmark } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { config } from "@/config";
+import { useSetBookmark } from "@/hooks/queries/use-recipe-queries";
 
 interface BookmarkButtonProps {
     id: string;
@@ -19,7 +19,8 @@ const BookmarkButton = ({
     size = "icon"
 }: BookmarkButtonProps) => {
     const [isBookmarked, setIsBookmarked] = useState(bookmarked);
-    const [isLoading, setIsLoading] = useState(false);
+    const setBookmark = useSetBookmark();
+    const isLoading = setBookmark.isPending;
 
     useEffect(() => {
         setIsBookmarked(bookmarked);
@@ -35,26 +36,13 @@ const BookmarkButton = ({
         const previousState = isBookmarked;
         const nextState = !previousState;
 
-        setIsLoading(true);
         setIsBookmarked(nextState);
 
         try {
-            const res = await fetch(
-                `${config.BASE_URL}/api/bookmark/${id}`,
-                {
-                    method: nextState ? "POST" : "DELETE",
-                    credentials: "include",
-                }
-            );
-
-            if (!res.ok) {
-                throw new Error("Failed to update bookmark");
-            }
+            await setBookmark.mutateAsync({ id, bookmarked: nextState });
         } catch (error) {
             setIsBookmarked(previousState);
             console.error("Failed to toggle bookmark:", error);
-        } finally {
-            setIsLoading(false);
         }
     };
 

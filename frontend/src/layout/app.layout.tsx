@@ -1,4 +1,4 @@
-import { Link, Outlet } from "react-router-dom";
+import { Outlet } from "react-router-dom";
 import { RecipesProvider } from "@/context/recipe-context";
 import Header from "@/components/navigation/header";
 import { ModalProvider } from "@/context/modal-context";

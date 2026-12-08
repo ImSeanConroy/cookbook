@@ -1,6 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useFieldArray } from "react-hook-form";
-import { useEffect } from "react";
 
 import { Form } from "@/components/ui/form";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -9,17 +8,18 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { useModal } from "@/context/modal-context";
 import {
-  useRecipeMutations,
-  type RecipeMutationInput,
-} from "@/context/use-recipe-mutations";
+  useCreateRecipe,
+  useUpdateRecipe,
+} from "@/hooks/queries/use-recipe-queries";
+import type { RecipeMutationInput } from "@/lib/api/recipes";
 import BasicTab from "./tabs/basic-tab";
 import IngredientsTab from "./tabs/ingredients-tab";
 import MetaTab from "./tabs/meta-tab";
 import NutritionTab from "./tabs/nutrition-tab";
 import StepsTab from "./tabs/steps-tab";
-import { recipeFormSchema, type RecipeFormValues } from "./create-recipe-form.schema";
+import { recipeFormSchema, type RecipeFormValues } from "./recipe-form.schema";
 
-type CreateRecipeFormProps = {
+type RecipeFormProps = {
   mode?: "create" | "update";
   initialValues?: RecipeFormValues;
 };
@@ -51,28 +51,19 @@ const defaultRecipeFormValues: RecipeFormValues = {
   steps: [""],
 };
 
-const CreateRecipeForm = ({
+const RecipeForm = ({
   mode = "create",
   initialValues,
-}: CreateRecipeFormProps) => {
+}: RecipeFormProps) => {
   const { onClose, data } = useModal();
-  const { createRecipe, updateRecipe, isMutating } = useRecipeMutations();
+  const createRecipe = useCreateRecipe();
+  const updateRecipe = useUpdateRecipe();
+  const isMutating = createRecipe.isPending || updateRecipe.isPending;
 
   const form = useForm<RecipeFormValues>({
     resolver: zodResolver(recipeFormSchema),
     defaultValues: initialValues ?? defaultRecipeFormValues,
   });
-
-  useEffect(() => {
-    if (mode === "update" && initialValues) {
-      form.reset(initialValues);
-      return;
-    }
-
-    if (mode === "create") {
-      form.reset(defaultRecipeFormValues);
-    }
-  }, [mode, initialValues, form]);
 
   const ingredientsArray = useFieldArray({
     control: form.control,
@@ -91,9 +82,9 @@ const CreateRecipeForm = ({
           throw new Error("Missing recipe id for update");
         }
 
-        await updateRecipe(data.recipeId, payload);
+        await updateRecipe.mutateAsync({ id: data.recipeId, payload });
       } else {
-        await createRecipe(payload);
+        await createRecipe.mutateAsync(payload);
       }
       onClose();
     } catch (error) {
@@ -190,4 +181,4 @@ const CreateRecipeForm = ({
   );
 };
 
-export default CreateRecipeForm;
+export default RecipeForm;

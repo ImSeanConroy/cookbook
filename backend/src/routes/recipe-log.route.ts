@@ -1,45 +1,65 @@
 import { Router } from "express";
 import { z } from "zod";
 import { registry } from "../lib/openapi";
-import { recipeIdSchema } from "../common/schema/recipe.schema";
+import { deleteResponseSchema } from "../common/schema/recipe.schema";
 import {
   createRecipeLogSchema,
-  cookingResultSchema,
-  type CookingResult,
+  recipeLogIdSchema,
+  recipeLogRecipeIdSchema,
+  recipeLogResponseSchema,
+  updateRecipeLogSchema,
 } from "../common/schema/recipe-log.schema";
-import { deleteResponseSchema } from "../common/schema/recipe.schema";
 import {
   createRecipeLogController,
   deleteRecipeLogController,
-  getRecipeLogController,
+  getRecipeLogsController,
+  updateRecipeLogController,
 } from "../controllers/recipe-log.controller";
 import { requireAuth } from "../middleware/auth.middleware";
 
 /**
- * Router for bookmark-related endpoints.
+ * Router for cooking history (recipe log) endpoints.
  */
 const recipeLogRoutes = Router();
 
-const recipeLogResponseSchema = registry.register(
-  "Cooking History",
-  z.object({
-    id: z.string(),
-    user_id: z.string(),
-    recipe_id: z.string(),
-    note: z.string().nullable(),
-    cooking_result: cookingResultSchema,
-    rating: z.number().int().min(1).max(5).nullable(),
-    created_at: z.string(),
-  })
-);
+const errorResponses = {
+  400: { description: "Validation failed" },
+  401: { description: "Authentication required" },
+};
+
+registry.registerPath({
+  method: "get",
+  path: "/cooking-history/recipe/{recipeId}",
+  summary: "List the authenticated user's logs for a recipe, newest first",
+  tags: ["Cooking History"],
+  request: {
+    params: z.object({ recipeId: recipeLogRecipeIdSchema }),
+  },
+  responses: {
+    200: {
+      description: "Recipe logs fetched successfully",
+      content: {
+        "application/json": {
+          schema: z.object({
+            message: z.string(),
+            recipeLogs: z.array(recipeLogResponseSchema),
+          }),
+        },
+      },
+    },
+    ...errorResponses,
+    404: { description: "Recipe not found" },
+  },
+});
+recipeLogRoutes.get("/recipe/:recipeId", requireAuth, getRecipeLogsController);
 
 registry.registerPath({
   method: "post",
-  path: "/cooking-history/{id}",
-  summary: "Create a new recipe log",
+  path: "/cooking-history/recipe/{recipeId}",
+  summary: "Create a new log for a recipe",
   tags: ["Cooking History"],
   request: {
-    params: z.object({ id: recipeIdSchema }),
+    params: z.object({ recipeId: recipeLogRecipeIdSchema }),
     body: {
       required: true,
       content: {
@@ -50,7 +70,7 @@ registry.registerPath({
     },
   },
   responses: {
-    200: {
+    201: {
       description: "Recipe log created successfully",
       content: {
         "application/json": {
@@ -61,41 +81,53 @@ registry.registerPath({
         },
       },
     },
+    ...errorResponses,
+    404: { description: "Recipe not found" },
   },
 });
-recipeLogRoutes.post("/:id", requireAuth, createRecipeLogController);
+recipeLogRoutes.post("/recipe/:recipeId", requireAuth, createRecipeLogController);
 
 registry.registerPath({
-  method: "get",
-  path: "/cooking-history/{id}",
-  summary: "Get a recipe log by recipe ID for the authenticated user",
+  method: "patch",
+  path: "/cooking-history/{logId}",
+  summary: "Update one of the authenticated user's recipe logs",
   tags: ["Cooking History"],
   request: {
-    params: z.object({ id: recipeIdSchema }),
-  },
-  responses: {
-    200: {
-      description: "Recipe log fetched successfully",
+    params: z.object({ logId: recipeLogIdSchema }),
+    body: {
+      required: true,
       content: {
         "application/json": {
-          schema: z.object({
-            message: z.string(),
-            recipeLog: recipeLogResponseSchema.nullable(),
-          }),
+          schema: updateRecipeLogSchema,
         },
       },
     },
   },
+  responses: {
+    200: {
+      description: "Recipe log updated successfully",
+      content: {
+        "application/json": {
+          schema: z.object({
+            message: z.string(),
+            recipeLog: recipeLogResponseSchema,
+          }),
+        },
+      },
+    },
+    ...errorResponses,
+    404: { description: "Recipe log not found" },
+  },
 });
-recipeLogRoutes.get("/:id", requireAuth, getRecipeLogController);
+recipeLogRoutes.patch("/:logId", requireAuth, updateRecipeLogController);
 
 registry.registerPath({
   method: "delete",
-  path: "/cooking-history/{id}",
-  summary: "Delete a recipe log by ID",
+  path: "/cooking-history/{logId}",
+  summary: "Delete one of the authenticated user's recipe logs",
   tags: ["Cooking History"],
   request: {
-    params: z.object({ id: recipeIdSchema }),
+    params: z.object({ logId: recipeLogIdSchema }),
   },
   responses: {
     200: {
@@ -106,8 +138,10 @@ registry.registerPath({
         },
       },
     },
+    ...errorResponses,
+    404: { description: "Recipe log not found" },
   },
 });
-recipeLogRoutes.delete("/:id", requireAuth, deleteRecipeLogController);
+recipeLogRoutes.delete("/:logId", requireAuth, deleteRecipeLogController);
 
 export default recipeLogRoutes;

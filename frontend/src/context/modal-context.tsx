@@ -1,7 +1,8 @@
 import { createContext, useContext, useState } from "react";
 import type { ReactNode } from "react";
+import type { RecipeLogType } from "@/types/recipe-log";
 
-export type SettingsTab = "account" | "security" | "social" | "sessions" | "billing" | "appearance" | "notifications"
+export type SettingsTab = "account" | "security" | "sessions" | "appearance"
 
 export type ModalType =
   | "showRecipe"
@@ -9,12 +10,16 @@ export type ModalType =
   | "editRecipe"
   | "deleteRecipe"
   | "generateMealPlan"
-  | "settings";
+  | "settings"
+  | "createLogEntry"
+  | "editLogEntry"
+  | "deleteLogEntry";
 
 interface ModalDataType {
   recipeId?: string;
   recipeTitle?: string;
   settingPage?: SettingsTab;
+  logEntry?: RecipeLogType;
 }
 
 /**

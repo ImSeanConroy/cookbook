@@ -67,7 +67,7 @@ const doc = generator.generateDocument({
     },
     {
       name: "Cooking History",
-      description: "Create, retrieve, and delete cooking history logs, ratings, and notes.",
+      description: "Create, retrieve, and delete cooking history logs and notes.",
     },
     {
       name: "Authentication",
