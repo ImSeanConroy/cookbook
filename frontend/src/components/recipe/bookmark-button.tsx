@@ -40,9 +40,8 @@ const BookmarkButton = ({
 
         try {
             await setBookmark.mutateAsync({ id, bookmarked: nextState });
-        } catch (error) {
+        } catch {
             setIsBookmarked(previousState);
-            console.error("Failed to toggle bookmark:", error);
         }
     };
 

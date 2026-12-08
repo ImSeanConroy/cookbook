@@ -2,6 +2,7 @@
 
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { toast } from "sonner";
 
 import {
   Field,
@@ -62,7 +63,7 @@ const LogEntryForm = ({
     defaultValues: initialValues ?? defaultLogEntryFormValues,
   });
 
-  const { isSubmitting, errors } = form.formState;
+  const { isSubmitting } = form.formState;
 
   async function onSubmit(values: LogEntryFormValues) {
     const note = values.note.trim();
@@ -71,21 +72,26 @@ const LogEntryForm = ({
       cooking_result: values.cooking_result,
     };
 
+    const id = mode === "update" ? logId : recipeId;
+    if (!id) {
+      toast.error(
+        mode === "update"
+          ? "This log entry could not be found."
+          : "No recipe selected."
+      );
+      return;
+    }
+
     try {
       if (mode === "update") {
-        if (!logId) throw new Error("This log entry could not be found.");
-        await updateLog.mutateAsync({ logId, payload });
+        await updateLog.mutateAsync({ logId: id, payload });
       } else {
-        if (!recipeId) throw new Error("No recipe selected.");
-        await createLog.mutateAsync({ recipeId, payload });
+        await createLog.mutateAsync({ recipeId: id, payload });
       }
 
       onClose();
-    } catch (error) {
-      form.setError("root", {
-        message:
-          error instanceof Error ? error.message : "Something went wrong.",
-      });
+    } catch {
+      // Error toast is shown by the mutation; keep the form open to retry.
     }
   }
 
@@ -171,10 +177,6 @@ const LogEntryForm = ({
             )}
           />
         </FieldGroup>
-
-        {errors.root?.message && (
-          <FieldError role="alert">{errors.root.message}</FieldError>
-        )}
 
         <div className="flex justify-end gap-4 mt-auto shrink-0 pt-2">
           <Button

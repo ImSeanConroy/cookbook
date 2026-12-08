@@ -1,4 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { toast } from "sonner";
 import { useForm, useFieldArray } from "react-hook-form";
 
 import { Form } from "@/components/ui/form";
@@ -76,19 +77,20 @@ const RecipeForm = ({
       dietaryPreferences: values.dietaryPreferences ?? [],
     };
 
+    if (mode === "update" && !data?.recipeId) {
+      toast.error("This recipe could not be found.");
+      return;
+    }
+
     try {
       if (mode === "update") {
-        if (!data?.recipeId) {
-          throw new Error("Missing recipe id for update");
-        }
-
-        await updateRecipe.mutateAsync({ id: data.recipeId, payload });
+        await updateRecipe.mutateAsync({ id: data!.recipeId!, payload });
       } else {
         await createRecipe.mutateAsync(payload);
       }
       onClose();
-    } catch (error) {
-      console.error(error);
+    } catch {
+      // Error toast is shown by the mutation; keep the form open to retry.
     }
   };
 

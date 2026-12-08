@@ -13,6 +13,7 @@ import {
   AlertDialogHeader,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import { toast } from "sonner"
 import { Spinner } from "../ui/spinner"
 
 export function ActionButton({
@@ -34,9 +35,9 @@ export function ActionButton({
     startTransition(async () => {
       const data = await action()
       if (data.error) {
-        // toast.error(data.message ?? "Error")
+        toast.error(data.message ?? "Something went wrong.")
       } else if (data.message) {
-        // toast.success(data.message)
+        toast.success(data.message)
       }
     })
   }

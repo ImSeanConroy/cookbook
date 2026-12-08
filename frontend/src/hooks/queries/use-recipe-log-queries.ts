@@ -26,6 +26,7 @@ export const useCreateRecipeLog = () => {
   return useMutation({
     mutationFn: ({ recipeId, payload }: { recipeId: string; payload: RecipeLogInput }) =>
       createRecipeLog(recipeId, payload),
+    meta: { successMessage: "Log entry added" },
     onSuccess: (created) => {
       queryClient.setQueryData<RecipeLogType[]>(
         recipeLogKeys.byRecipe(created.recipeId),
@@ -41,6 +42,7 @@ export const useUpdateRecipeLog = () => {
   return useMutation({
     mutationFn: ({ logId, payload }: { logId: string; payload: RecipeLogInput }) =>
       updateRecipeLog(logId, payload),
+    meta: { successMessage: "Log entry updated" },
     onSuccess: (updated) => {
       queryClient.setQueryData<RecipeLogType[]>(
         recipeLogKeys.byRecipe(updated.recipeId),
@@ -55,6 +57,7 @@ export const useDeleteRecipeLog = () => {
 
   return useMutation({
     mutationFn: (log: RecipeLogType) => deleteRecipeLog(log.id),
+    meta: { successMessage: "Log entry deleted" },
     onSuccess: (_, log) => {
       queryClient.setQueryData<RecipeLogType[]>(
         recipeLogKeys.byRecipe(log.recipeId),

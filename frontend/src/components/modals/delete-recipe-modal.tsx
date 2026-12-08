@@ -33,8 +33,8 @@ const DeleteRecipeModal = () => {
       if (recipeModal.isOpen && recipeModal.data?.recipeId === recipe) {
         recipeModal.onClose();
       }
-    } catch (error) {
-      console.error("Error deleting task:", error);
+    } catch {
+      // Error toast is shown by the mutation; keep the modal open to retry.
     }
   };
 

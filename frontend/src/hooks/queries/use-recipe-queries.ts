@@ -40,6 +40,7 @@ export const useCreateRecipe = () => {
 
   return useMutation({
     mutationFn: (payload: RecipeMutationInput) => createRecipe(payload),
+    meta: { successMessage: "Recipe created" },
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: recipeKeys.lists() }),
   });
@@ -51,6 +52,7 @@ export const useUpdateRecipe = () => {
   return useMutation({
     mutationFn: ({ id, payload }: { id: string; payload: RecipeMutationInput }) =>
       updateRecipe(id, payload),
+    meta: { successMessage: "Recipe updated" },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: recipeKeys.all }),
   });
 };
@@ -60,6 +62,7 @@ export const useDeleteRecipe = () => {
 
   return useMutation({
     mutationFn: (recipeId: string) => deleteRecipe(recipeId),
+    meta: { successMessage: "Recipe deleted" },
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: recipeKeys.lists() }),
   });
@@ -71,8 +74,13 @@ export const useSetBookmark = () => {
   return useMutation({
     mutationFn: ({ id, bookmarked }: { id: string; bookmarked: boolean }) =>
       setBookmark(id, bookmarked),
+    // No success toast: the button state already confirms the change.
     onSettled: () => queryClient.invalidateQueries({ queryKey: recipeKeys.all }),
   });
 };
 
-export const useGenerateMealPlan = () => useMutation({ mutationFn: generateMealPlan });
+export const useGenerateMealPlan = () =>
+  useMutation({
+    mutationFn: generateMealPlan,
+    meta: { errorMessage: false },
+  });

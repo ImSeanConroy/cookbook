@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { authClient } from "@/lib/auth/auth-client"
 import { toFrontendUrl } from "@/lib/auth/auth-urls"
-// import { toast } from "sonner"
+import { toast } from "sonner"
 import { AUTH_ROUTES, PROTECTED_ROUTES } from "@/routes/common/route-paths"
 import { Link } from "react-router-dom"
 
@@ -45,7 +45,7 @@ const LoginForm = () => {
       { ...data, callbackURL: toFrontendUrl(PROTECTED_ROUTES.DASHBOARD) },
       {
         onError: (error) => {
-          // toast.error(error.error.message || "Failed to login")
+          toast.error(error.error.message || "Failed to log in")
         },
       }
     )

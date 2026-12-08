@@ -4,7 +4,7 @@ import z from "zod"
 import { useEffect } from "react"
 import { Controller, useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-// import { toast } from "sonner"
+import { toast } from "sonner"
 import { Mail, User } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import SettingsHeader from "@/components/settings/settings-header"
@@ -60,10 +60,11 @@ const ProfileSettingsTab = ({ user, onSaved }: ProfileSettingsTabProps) => {
     const profileResult = result[0]
 
     if (profileResult.error) {
-      // toast.error(profileResult.error.message || "Failed to update profile")
+      toast.error(profileResult.error.message || "Failed to update profile")
       return
     }
 
+    toast.success("Profile updated")
     void onSaved()
   }
 
