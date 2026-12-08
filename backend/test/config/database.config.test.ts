@@ -5,7 +5,6 @@ const { poolQuery, poolOptions } = vi.hoisted(() => ({
 
 vi.mock("pg", () => ({
   default: {
-    // Plain class (not vi.fn) so mockReset can't wipe the construction record.
     Pool: class {
       query = poolQuery;
       constructor(options: unknown) {
