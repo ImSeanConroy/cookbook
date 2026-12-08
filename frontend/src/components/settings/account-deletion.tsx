@@ -18,7 +18,7 @@ const AccountDeletion = () => {
         areYouSureDescription="Your account and all associated data will be permanently deleted. This cannot be undone."
         variant="destructive"
         className="w-full"
-        successMessage="Account deletion initiated. Please check your email to confirm."
+        successMessage="Your account has been deleted."
         action={() => authClient.deleteUser({ callbackURL: toFrontendUrl(PROTECTED_ROUTES.DASHBOARD) })}
       >
         Delete account permanently

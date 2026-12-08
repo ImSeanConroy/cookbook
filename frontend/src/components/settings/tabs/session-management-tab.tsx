@@ -1,5 +1,6 @@
 "use client"
 
+import { toast } from "sonner"
 import { useEffect, useMemo, useState } from "react"
 import type { Session } from "better-auth"
 import { authClient } from "@/lib/auth/auth-client"
@@ -26,6 +27,10 @@ const SessionManagementTab = ({
 
       if (!mounted) {
         return
+      }
+
+      if (result.error) {
+        toast.error(result.error.message || "Failed to load sessions")
       }
 
       const nextSessions =

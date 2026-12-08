@@ -3,7 +3,7 @@
 import z from "zod"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-// import { toast } from "sonner"
+import { toast } from "sonner"
 import {
   Field,
   FieldContent,
@@ -51,10 +51,10 @@ const ChangePasswordForm = () => {
       },
       {
         onError: (error) => {
-          // toast.error(error.error.message || "Failed to change password")
+          toast.error(error.error.message || "Failed to change password")
         },
         onSuccess: () => {
-          // toast.success("Password changed successfully")
+          toast.success("Password changed")
           form.reset()
         },
       }

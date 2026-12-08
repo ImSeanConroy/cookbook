@@ -1,6 +1,6 @@
 "use client"
 
-// import { toast } from "sonner"
+import { toast } from "sonner"
 import { useEffect } from "react"
 import {
   ChevronsUpDown,
@@ -46,14 +46,12 @@ const NavUser = () => {
     : "?"
 
   const handleSignOut = async () => {
-    await authClient.signOut()
-    // const res = await authClient.signOut()
-    // if (res.error) {
-    //   toast.error(res.error.message || "Failed to sign out")
-    // } else {
-    //   toast.success("Signed out successfully")
-    //   navigate(AUTH_ROUTES.LOGIN)
-    // }
+    const res = await authClient.signOut()
+    if (res.error) {
+      toast.error(res.error.message || "Failed to sign out")
+    } else {
+      toast.success("Signed out")
+    }
   }
   
     return (

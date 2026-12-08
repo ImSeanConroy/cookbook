@@ -35,7 +35,7 @@ const DeleteLogEntryModal = () => {
       await deleteLog.mutateAsync(logEntry);
       onClose();
     } catch {
-      // Failure is kept in deleteLog.error; the modal stays open.
+      // Error toast is shown by the mutation; keep the modal open to retry.
     }
   };
 
