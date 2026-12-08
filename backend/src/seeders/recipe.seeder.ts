@@ -4,7 +4,7 @@ dotenv.config();
 import connectDatabase, { query } from "../common/config/database.config";
 import { logger } from "../common/config/logger.config";
 import { createRecipeSchema } from "../common/schema/recipe.schema";
-import { recipes } from "../data/recipe.local.data";
+import { recipes } from "../data/recipe.data";
 import { createRecipeService } from "../services/recipe.service";
 
 /**
@@ -44,7 +44,7 @@ async function seedRecipes(): Promise<void> {
 
       if (existing.length > 0) {
         logger.info(`Skipping existing recipe: ${rawRecipe.title}`, {
-          context: "RecipeLocalSeeder",
+          context: "RecipeSeeder",
           recipeId: existing[0].id,
         });
         continue;
