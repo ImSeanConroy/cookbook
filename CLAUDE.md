@@ -114,7 +114,7 @@ docker compose -p cookbook --env-file docker/env/.env.dev -f docker/compose/dock
 
 **Frontend** (colocated `src/**/*.test.{ts,tsx}`): Vitest + jsdom + Testing Library, configured in `vite.config.ts` (`test.env` sets `VITE_BASE_URL`). `src/test/setup.ts` adds jest-dom and the jsdom polyfills Radix needs. `src/test/utils.tsx` provides `createTestQueryClient`, `createQueryWrapper` and `renderWithQueryClient`. `src/test/fixtures.ts` has the builders.
 - API functions: mock `apiClient` (`vi.mocked(apiClient, true)`) and keep the real `request`. Hooks and components: mock the `@/lib/api/*` module and use a real QueryClient. Mock `sonner` to assert toasts.
-- Test deps are pinned to versions that support Node 20 (CI): jsdom 26, jest-dom 6.
+- CI and Docker images use Node 24 (npm 11). Generate lockfiles with npm 11, because npm 10 resolves optional peer deps differently and `npm ci` fails on the mismatch. Test deps: jsdom 26, jest-dom 6.
 
 **Current state (verified 2026-12-08):** backend 24 files / 227 tests pass, lint, typecheck and build are clean. Frontend 13 files / 109 tests pass, build is clean, lint has 0 errors (1 existing react-refresh warning). CI runs all of these.
 

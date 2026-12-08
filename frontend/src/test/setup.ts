@@ -6,7 +6,6 @@ afterEach(() => {
   cleanup();
 });
 
-// jsdom gaps that Radix UI primitives (Select, Dropdown, Dialog) rely on.
 class ResizeObserverStub {
   observe() {}
   unobserve() {}
