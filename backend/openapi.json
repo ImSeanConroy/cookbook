@@ -320,8 +320,7 @@
                 ]
               },
               "includeInMealPlan": {
-                "type": "boolean",
-                "default": false
+                "type": "boolean"
               },
               "mealTypes": {
                 "type": "array",

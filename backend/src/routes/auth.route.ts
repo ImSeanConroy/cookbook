@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { registry } from "../lib/openapi";
 import {
-  authSessionSchema,
   authUserSchema,
   sessionResponseSchema,
   signInEmailInputSchema,

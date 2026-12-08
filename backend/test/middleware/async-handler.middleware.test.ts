@@ -1,32 +1,37 @@
+import type { NextFunction, Request, Response } from "express";
 import { asyncHandler } from "../../src/middleware/async-handler.middleware";
-import { Request, Response } from "express";
 
 describe("asyncHandler Middleware", () => {
-  const mockReq = {} as Request;
-  const mockRes = {} as Response;
-  const mockNext = vi.fn();
+  const req = {} as Request;
+  const res = {} as Response;
 
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
-  it("calls the controller successfully", async () => {
+  it("calls the controller with req, res and next", async () => {
+    const next = vi.fn() as NextFunction;
     const controller = vi.fn().mockResolvedValue("ok");
-    const wrapped = asyncHandler(controller);
 
-    await wrapped(mockReq, mockRes, mockNext);
+    await asyncHandler(controller)(req, res, next);
 
-    expect(controller).toHaveBeenCalledWith(mockReq, mockRes, mockNext);
-    expect(mockNext).not.toHaveBeenCalled();
+    expect(controller).toHaveBeenCalledWith(req, res, next);
+    expect(next).not.toHaveBeenCalled();
   });
 
-  it("calls next with error if controller throws", async () => {
+  it("forwards rejected promises to next", async () => {
+    const next = vi.fn() as NextFunction;
     const error = new Error("fail");
-    const controller = vi.fn().mockRejectedValue(error);
-    const wrapped = asyncHandler(controller);
 
-    await wrapped(mockReq, mockRes, mockNext);
+    await asyncHandler(vi.fn().mockRejectedValue(error))(req, res, next);
 
-    expect(mockNext).toHaveBeenCalledWith(error);
+    expect(next).toHaveBeenCalledWith(error);
+  });
+
+  it("forwards synchronous throws to next", async () => {
+    const next = vi.fn() as NextFunction;
+    const error = new Error("sync fail");
+
+    await asyncHandler(async () => {
+      throw error;
+    })(req, res, next);
+
+    expect(next).toHaveBeenCalledWith(error);
   });
 });

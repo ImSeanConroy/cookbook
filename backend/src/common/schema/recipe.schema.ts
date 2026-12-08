@@ -83,7 +83,10 @@ export const updateRecipeSchema = registry.register(
     title: z.string().trim().min(1).max(100).optional(),
     subtitle: z.string().trim().min(1).max(150).optional(),
     description: z.string().trim().min(1).optional(),
-    meta: recipeMetaSchema.partial().optional(),
+    meta: recipeMetaSchema
+      .extend({ includeInMealPlan: z.boolean() })
+      .partial()
+      .optional(),
     nutrition: recipeNutritionSchema.partial().optional(),
     media: recipeMediaSchema.partial().optional(),
     ingredients: z.array(ingredientSchema).optional(),

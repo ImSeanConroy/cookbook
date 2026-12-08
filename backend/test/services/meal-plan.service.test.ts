@@ -1,235 +1,96 @@
-import * as MealPlanService from "../../src/services/meal-plan.service";
 import * as RecipeRepo from "../../src/repositories/recipe.repository";
-import type { RecipeEntity } from "../../src/common/interface/recipe.interface";
-import { vi, describe, it, expect, beforeEach } from "vitest";
+import { generateMealPlanService } from "../../src/services/meal-plan.service";
+import { BadRequestException } from "../../src/utils/app-error";
+import { buildRecipeEntity } from "../helpers/fixtures";
 
-vi.mock("../../src/repositories/recipe.repository");
+vi.mock("../../src/repositories/recipe.repository", () => ({ getMealPlan: vi.fn() }));
 
-const mockedRecipeRepo = vi.mocked(RecipeRepo);
+const recipeRepo = vi.mocked(RecipeRepo);
 
-const sampleRecipes: RecipeEntity[] = [
-  {
-    id: "1",
-    title: "Oats",
-    subtitle: "Quick breakfast",
-    description: "Test recipe description",
-    cookTime: 10,
-    servings: 1,
-    difficulty: "beginner",
-    cuisine: "American",
-    mealTypes: ["lunch"],
-    dietaryPreferences: ["vegetarian"],
-    includeInMealPlan: true,
-    calories: 350,
-    protein: null,
-    carbs: null,
-    fat: null,
-    sugars: null,
-    fiber: null,
-    saturatedFat: null,
-    sodium: null,
-    imageUrl: "https://img.test/oats.png",
-    createdAt: "2026-07-21T17:45:39.204Z",
-    updatedAt: "2026-07-21T17:45:39.204Z",
-  },
-  {
-    id: "2",
-    title: "Wrap",
-    subtitle: "Protein lunch",
-    description: "Test recipe description",
-    cookTime: 20,
-    servings: 1,
-    difficulty: "beginner",
-    cuisine: "American",
-    mealTypes: ["lunch"],
-    dietaryPreferences: ["vegetarian"],
-    includeInMealPlan: true,
-    calories: 480,
-    protein: null,
-    carbs: null,
-    fat: null,
-    sugars: null,
-    fiber: null,
-    saturatedFat: null,
-    sodium: null,
-    imageUrl: "https://img.test/wrap.png",
-    createdAt: "2026-07-21T17:45:39.204Z",
-    updatedAt: "2026-07-21T17:45:39.204Z",
-  },
-  {
-    id: "3",
-    title: "Rice Bowl",
-    subtitle: "Balanced dinner",
-    description: "Test recipe description",
-    cookTime: 30,
-    servings: 1,
-    difficulty: "beginner",
-    cuisine: "Asian",
-    mealTypes: ["lunch"],
-    dietaryPreferences: ["vegetarian"],
-    includeInMealPlan: true,
-    calories: 520,
-    protein: null,
-    carbs: null,
-    fat: null,
-    sugars: null,
-    fiber: null,
-    saturatedFat: null,
-    sodium: null,
-    imageUrl: "https://img.test/rice-bowl.png",
-    createdAt: "2026-07-21T17:45:39.204Z",
-    updatedAt: "2026-07-21T17:45:39.204Z",
-  },
-  {
-    id: "4",
-    title: "Pasta",
-    subtitle: "Comfort meal",
-    description: "Test recipe description",
-    cookTime: 35,
-    servings: 1,
-    difficulty: "intermediate",
-    cuisine: "Italian",
-    mealTypes: ["lunch"],
-    dietaryPreferences: ["vegetarian"],
-    includeInMealPlan: true,
-    calories: 560,
-    protein: null,
-    carbs: null,
-    fat: null,
-    sugars: null,
-    fiber: null,
-    saturatedFat: null,
-    sodium: null,
-    imageUrl: "https://img.test/pasta.png",
-    createdAt: "2026-07-21T17:45:39.204Z",
-    updatedAt: "2026-07-21T17:45:39.204Z",
-  },
-  {
-    id: "5",
-    title: "Chickpea Curry",
-    subtitle: "High protein",
-    description: "Test recipe description",
-    cookTime: 40,
-    servings: 1,
-    difficulty: "intermediate",
-    cuisine: "Indian",
-    mealTypes: ["lunch"],
-    dietaryPreferences: ["vegetarian"],
-    includeInMealPlan: true,
-    calories: 500,
-    protein: null,
-    carbs: null,
-    fat: null,
-    sugars: null,
-    fiber: null,
-    saturatedFat: null,
-    sodium: null,
-    imageUrl: "https://img.test/curry.png",
-    createdAt: "2026-07-21T17:45:39.204Z",
-    updatedAt: "2026-07-21T17:45:39.204Z",
-  },
-  {
-    id: "6",
-    title: "Tofu Stir Fry",
-    subtitle: "Quick skillet",
-    description: "Test recipe description",
-    cookTime: 18,
-    servings: 1,
-    difficulty: "beginner",
-    cuisine: "Asian",
-    mealTypes: ["lunch"],
-    dietaryPreferences: ["vegetarian"],
-    includeInMealPlan: true,
-    calories: 430,
-    protein: null,
-    carbs: null,
-    fat: null,
-    sugars: null,
-    fiber: null,
-    saturatedFat: null,
-    sodium: null,
-    imageUrl: "https://img.test/stir-fry.png",
-    createdAt: "2026-07-21T17:45:39.204Z",
-    updatedAt: "2026-07-21T17:45:39.204Z",
-  }
-]
+const recipes = Array.from({ length: 6 }, (_, i) =>
+  buildRecipeEntity({ id: `recipe-${i + 1}`, title: `Recipe ${i + 1}` })
+);
+
+const baseInput = { mealTypes: [], cuisine: [], difficulty: [], cookTime: [] };
 
 describe("Meal Plan Service", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
+  it("forwards filters to the repository", async () => {
+    recipeRepo.getMealPlan.mockResolvedValue(recipes);
 
-  it("generates a fixed 5-meal weekly plan with the expected portions split", async () => {
-    mockedRecipeRepo.getMealPlan.mockResolvedValue(sampleRecipes);
-
-    const result = await MealPlanService.generateMealPlanService({
-      cuisine: ["American", "Asian"],
+    await generateMealPlanService({
+      mealTypes: ["dinner"],
+      cuisine: ["Italian"],
       difficulty: ["beginner"],
-      portionPreset: "4x2",
+      cookTime: ["UNDER_15"],
+      portionPreset: "2x2",
     });
 
-    expect(result.meals).toHaveLength(5);
-    expect(result.metadata.portionPreset).toBe("4x2");
-    expect(result.metadata.totalMeals).toBe(5);
-    expect(result.metadata.totalPortions).toBe(14);
+    expect(recipeRepo.getMealPlan).toHaveBeenCalledWith({
+      mealTypes: ["dinner"],
+      cuisine: ["Italian"],
+      difficulty: ["beginner"],
+      cookTime: ["UNDER_15"],
+    });
+  });
 
-    expect(result.meals.filter((meal) => meal.portions === 4)).toHaveLength(2);
-    expect(result.meals.filter((meal) => meal.portions === 2)).toHaveLength(3);
-    expect(result.meals.every((meal) => meal.recipe.cookTime > 0)).toBe(true);
+  it.each([
+    ["2x2", [2, 2, 2, 2, 2], 10],
+    ["3x2", [3, 3, 2, 2, 2], 12],
+    ["4x2", [4, 4, 2, 2, 2], 14],
+    ["4x3", [4, 4, 4, 3, 3], 18],
+  ] as const)("builds a 5-meal plan for the %s preset", async (preset, portions, total) => {
+    recipeRepo.getMealPlan.mockResolvedValue(recipes);
+
+    const result = await generateMealPlanService({ ...baseInput, portionPreset: preset });
+
+    expect(result.meals.map((meal) => meal.portions)).toEqual(portions);
     expect(result.meals.every((meal) => meal.recipe.portions === meal.portions)).toBe(true);
-
+    expect(result.metadata).toMatchObject({ portionPreset: preset, totalMeals: 5, totalPortions: total });
+    expect(new Date(result.metadata.generatedAt).toString()).not.toBe("Invalid Date");
   });
 
-  it("supports the 3x2 portion preset", async () => {
-    mockedRecipeRepo.getMealPlan.mockResolvedValue(sampleRecipes);
-
-    const result = await MealPlanService.generateMealPlanService({
-      cuisine: ["American", "Asian", "Italian"],
-      difficulty: ["beginner", "intermediate"],
-      portionPreset: "3x2"
-    });
-
-    expect(result.metadata.portionPreset).toBe("3x2");
-    expect(result.meals.filter((meal) => meal.portions === 3)).toHaveLength(2);
-    expect(result.meals.filter((meal) => meal.portions === 2)).toHaveLength(3);
-    expect(result.metadata.totalPortions).toBe(12);
-  });
-
-  it("supports the 2x2 portion preset", async () => {
-    mockedRecipeRepo.getMealPlan.mockResolvedValue(sampleRecipes);
-
-    const result = await MealPlanService.generateMealPlanService({
-      cuisine: [],
-      difficulty: [],
-      portionPreset: "2x2"
-    });
-
+  it("defaults to the 2x2 preset", async () => {
+    recipeRepo.getMealPlan.mockResolvedValue(recipes);
+    const result = await generateMealPlanService(baseInput as never);
     expect(result.metadata.portionPreset).toBe("2x2");
-    expect(result.meals.filter((meal) => meal.portions === 2)).toHaveLength(5);
-    expect(result.metadata.totalPortions).toBe(10);
   });
 
-  it("throws when no recipes are available for selected filters", async () => {
-    mockedRecipeRepo.getMealPlan.mockResolvedValue([]);
+  it("picks distinct recipes and maps them to the meal plan shape", async () => {
+    recipeRepo.getMealPlan.mockResolvedValue(recipes);
 
-    await expect(
-      MealPlanService.generateMealPlanService({
-        cuisine: ["French"],
-        difficulty: ["advanced"],
-        portionPreset: "4x2"
-      }),
-    ).rejects.toThrow("No recipes found for the selected filters.");
+    const result = await generateMealPlanService({ ...baseInput, portionPreset: "2x2" });
+
+    const ids = result.meals.map((meal) => meal.recipe.id);
+    expect(new Set(ids).size).toBe(5);
+    expect(Object.keys(result.meals[0].recipe).sort()).toEqual(
+      ["calories", "cookTime", "createdAt", "cuisine", "difficulty", "id", "imageUrl", "portions", "subtitle", "title"]
+    );
   });
 
-  it("throws when fewer than five recipes are available", async () => {
-    mockedRecipeRepo.getMealPlan.mockResolvedValue([sampleRecipes[0]]);
+  it("shuffles the recipes it picks", async () => {
+    recipeRepo.getMealPlan.mockResolvedValue(recipes);
+    // Math.random() = 0 always swaps with index 0, giving a deterministic order.
+    const random = vi.spyOn(Math, "random").mockReturnValue(0);
 
-    await expect(
-      MealPlanService.generateMealPlanService({
-        cuisine: ["Italian"],
-        difficulty: ["beginner"],
-        portionPreset: "4x2"
-      }),
-    ).rejects.toThrow("At least 5 matching recipes are required to build this week's plan.");
+    const result = await generateMealPlanService({ ...baseInput, portionPreset: "2x2" });
+
+    expect(result.meals.map((meal) => meal.recipe.id)).toEqual([
+      "recipe-2", "recipe-3", "recipe-4", "recipe-5", "recipe-6",
+    ]);
+    random.mockRestore();
+  });
+
+  it("throws when no recipes match", async () => {
+    recipeRepo.getMealPlan.mockResolvedValue([]);
+    await expect(generateMealPlanService({ ...baseInput, portionPreset: "2x2" })).rejects.toThrow(
+      new BadRequestException("No recipes found for the selected filters.")
+    );
+  });
+
+  it("throws when fewer than five recipes match", async () => {
+    recipeRepo.getMealPlan.mockResolvedValue(recipes.slice(0, 4));
+    await expect(generateMealPlanService({ ...baseInput, portionPreset: "4x2" })).rejects.toThrow(
+      "At least 5 matching recipes are required to build this week's plan."
+    );
   });
 });
