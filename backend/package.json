@@ -12,8 +12,10 @@
     "migrate:redo": "node-pg-migrate --migration-file-language sql redo",
     "migrate:create": "node-pg-migrate --migration-file-language sql create",
     "test": "NODE_ENV=test vitest run",
+    "test:coverage": "NODE_ENV=test vitest run --coverage",
     "test:watch": "vitest --watch",
     "test:ui": "vitest --ui",
+    "typecheck": "tsc --noEmit",
     "seed": "ts-node src/seeders/recipe.seeder.ts",
     "seed:local": "ts-node src/seeders/recipe.local.seeder.ts",
     "swagger": "npx tsx src/scripts/generate-openapi.ts"

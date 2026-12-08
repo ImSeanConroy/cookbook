@@ -1,17 +1,3 @@
-import { vi, describe, it, expect, beforeEach } from "vitest";
-
-// Factory mocks avoid loading the real DB config (which requires env vars).
-vi.mock("../../src/repositories/recipe-log.repository", () => ({
-  create: vi.fn(),
-  findByUserAndRecipeId: vi.fn(),
-  findByIdAndUserId: vi.fn(),
-  updateByIdAndUserId: vi.fn(),
-  deleteByIdAndUserId: vi.fn(),
-}));
-vi.mock("../../src/repositories/recipe.repository", () => ({
-  existsById: vi.fn(),
-}));
-
 import * as RecipeLogRepo from "../../src/repositories/recipe-log.repository";
 import * as RecipeRepo from "../../src/repositories/recipe.repository";
 import {
@@ -21,138 +7,113 @@ import {
   updateRecipeLogService,
 } from "../../src/services/recipe-log.service";
 import { NotFoundException } from "../../src/utils/app-error";
-import type { RecipeLog } from "../../src/common/interface/db.interface";
+import { buildRecipeLog, LOG_ID, OTHER_USER_ID, RECIPE_ID, USER_ID } from "../helpers/fixtures";
 
-const mockedLogRepo = vi.mocked(RecipeLogRepo);
-const mockedRecipeRepo = vi.mocked(RecipeRepo);
+vi.mock("../../src/repositories/recipe-log.repository", () => ({
+  create: vi.fn(),
+  findByUserAndRecipeId: vi.fn(),
+  updateByIdAndUserId: vi.fn(),
+  deleteByIdAndUserId: vi.fn(),
+}));
+vi.mock("../../src/repositories/recipe.repository", () => ({ existsById: vi.fn() }));
 
-const log: RecipeLog = {
-  id: "log-1",
-  userId: "user-1",
-  recipeId: "recipe-1",
-  note: "Great",
-  cookingResult: "success",
-  createdAt: new Date(),
-};
+const logRepo = vi.mocked(RecipeLogRepo);
+const recipeRepo = vi.mocked(RecipeRepo);
+const log = buildRecipeLog();
 
 describe("Recipe Log Service", () => {
-  beforeEach(() => {
-    vi.resetAllMocks();
-  });
-
   describe("createRecipeLogService", () => {
-    it("creates a log when the recipe exists", async () => {
-      mockedRecipeRepo.existsById.mockResolvedValue(true);
-      mockedLogRepo.create.mockResolvedValue(log);
-
-      const input = { note: "Great", cooking_result: "success" as const };
-      const result = await createRecipeLogService("user-1", "recipe-1", input);
-
-      expect(result).toBe(log);
-      expect(mockedLogRepo.create).toHaveBeenCalledWith("user-1", "recipe-1", input);
+    beforeEach(() => {
+      recipeRepo.existsById.mockResolvedValue(true);
+      logRepo.create.mockResolvedValue(log);
     });
 
-    it("stores a blank note as null", async () => {
-      mockedRecipeRepo.existsById.mockResolvedValue(true);
-      mockedLogRepo.create.mockResolvedValue(log);
+    it("creates a log when the recipe exists", async () => {
+      const result = await createRecipeLogService(USER_ID, RECIPE_ID, { note: "Great", cooking_result: "success" });
 
-      await createRecipeLogService("user-1", "recipe-1", {
-        note: "",
-        cooking_result: "success",
-            });
+      expect(result).toBe(log);
+      expect(recipeRepo.existsById).toHaveBeenCalledWith(RECIPE_ID);
+      expect(logRepo.create).toHaveBeenCalledWith(USER_ID, RECIPE_ID, { note: "Great", cooking_result: "success" });
+    });
 
-      expect(mockedLogRepo.create).toHaveBeenCalledWith(
-        "user-1",
-        "recipe-1",
-        expect.objectContaining({ note: null })
-      );
+    it.each([[""], ["   "], [null]])("stores a blank note (%j) as null", async (note) => {
+      await createRecipeLogService(USER_ID, RECIPE_ID, { note, cooking_result: "success" });
+
+      expect(logRepo.create).toHaveBeenCalledWith(USER_ID, RECIPE_ID, expect.objectContaining({ note: null }));
+    });
+
+    it("trims surrounding whitespace from the note", async () => {
+      await createRecipeLogService(USER_ID, RECIPE_ID, { note: "  tasty  ", cooking_result: "success" });
+      expect(logRepo.create).toHaveBeenCalledWith(USER_ID, RECIPE_ID, expect.objectContaining({ note: "tasty" }));
     });
 
     it("throws NotFoundException when the recipe does not exist", async () => {
-      mockedRecipeRepo.existsById.mockResolvedValue(false);
+      recipeRepo.existsById.mockResolvedValue(false);
 
       await expect(
-        createRecipeLogService("user-1", "missing", {
-          note: null,
-          cooking_result: "success",
-                })
+        createRecipeLogService(USER_ID, "missing", { note: null, cooking_result: "success" })
       ).rejects.toThrow(NotFoundException);
-      expect(mockedLogRepo.create).not.toHaveBeenCalled();
+      expect(logRepo.create).not.toHaveBeenCalled();
     });
   });
 
   describe("getRecipeLogsByRecipeIdService", () => {
     it("returns the user's logs for the recipe", async () => {
-      mockedRecipeRepo.existsById.mockResolvedValue(true);
-      mockedLogRepo.findByUserAndRecipeId.mockResolvedValue([log]);
+      recipeRepo.existsById.mockResolvedValue(true);
+      logRepo.findByUserAndRecipeId.mockResolvedValue([log]);
 
-      const result = await getRecipeLogsByRecipeIdService("user-1", "recipe-1");
-
-      expect(result).toEqual([log]);
-      expect(mockedLogRepo.findByUserAndRecipeId).toHaveBeenCalledWith("user-1", "recipe-1");
+      await expect(getRecipeLogsByRecipeIdService(USER_ID, RECIPE_ID)).resolves.toEqual([log]);
+      expect(logRepo.findByUserAndRecipeId).toHaveBeenCalledWith(USER_ID, RECIPE_ID);
     });
 
     it("throws NotFoundException when the recipe does not exist", async () => {
-      mockedRecipeRepo.existsById.mockResolvedValue(false);
+      recipeRepo.existsById.mockResolvedValue(false);
 
-      await expect(
-        getRecipeLogsByRecipeIdService("user-1", "missing")
-      ).rejects.toThrow(NotFoundException);
+      await expect(getRecipeLogsByRecipeIdService(USER_ID, "missing")).rejects.toThrow(NotFoundException);
+      expect(logRepo.findByUserAndRecipeId).not.toHaveBeenCalled();
     });
   });
 
   describe("updateRecipeLogService", () => {
-    it("updates and returns the log", async () => {
-      const updated = { ...log, cookingResult: "burnt" as const };
-      mockedLogRepo.updateByIdAndUserId.mockResolvedValue(updated);
+    it("updates and returns the log, leaving an omitted note untouched", async () => {
+      const updated = buildRecipeLog({ cookingResult: "burnt" });
+      logRepo.updateByIdAndUserId.mockResolvedValue(updated);
 
-      const result = await updateRecipeLogService("user-1", "log-1", {
-        cooking_result: "burnt",
-      });
-
-      expect(result).toBe(updated);
-      expect(mockedLogRepo.updateByIdAndUserId).toHaveBeenCalledWith("log-1", "user-1", {
+      await expect(updateRecipeLogService(USER_ID, LOG_ID, { cooking_result: "burnt" })).resolves.toBe(updated);
+      expect(logRepo.updateByIdAndUserId).toHaveBeenCalledWith(LOG_ID, USER_ID, {
         cooking_result: "burnt",
         note: undefined,
       });
     });
 
-    it("clears a note set to whitespace", async () => {
-      mockedLogRepo.updateByIdAndUserId.mockResolvedValue(log);
+    it.each([[""], ["   "]])("clears a note set to %j", async (note) => {
+      logRepo.updateByIdAndUserId.mockResolvedValue(log);
 
-      await updateRecipeLogService("user-1", "log-1", { note: "   " });
+      await updateRecipeLogService(USER_ID, LOG_ID, { note });
 
-      expect(mockedLogRepo.updateByIdAndUserId).toHaveBeenCalledWith(
-        "log-1",
-        "user-1",
-        expect.objectContaining({ note: null })
-      );
+      expect(logRepo.updateByIdAndUserId).toHaveBeenCalledWith(LOG_ID, USER_ID, expect.objectContaining({ note: null }));
     });
 
     it("throws NotFoundException when the log is missing or owned by another user", async () => {
-      mockedLogRepo.updateByIdAndUserId.mockResolvedValue(null);
+      logRepo.updateByIdAndUserId.mockResolvedValue(null);
 
-      await expect(
-        updateRecipeLogService("user-2", "log-1", { note: "x" })
-      ).rejects.toThrow(NotFoundException);
+      await expect(updateRecipeLogService(OTHER_USER_ID, LOG_ID, { note: "x" })).rejects.toThrow(NotFoundException);
+      expect(logRepo.updateByIdAndUserId).toHaveBeenCalledWith(LOG_ID, OTHER_USER_ID, expect.anything());
     });
   });
 
   describe("deleteRecipeLogService", () => {
     it("deletes the log scoped to the user", async () => {
-      mockedLogRepo.deleteByIdAndUserId.mockResolvedValue(true);
+      logRepo.deleteByIdAndUserId.mockResolvedValue(true);
 
-      await deleteRecipeLogService("user-1", "log-1");
+      await deleteRecipeLogService(USER_ID, LOG_ID);
 
-      expect(mockedLogRepo.deleteByIdAndUserId).toHaveBeenCalledWith("log-1", "user-1");
+      expect(logRepo.deleteByIdAndUserId).toHaveBeenCalledWith(LOG_ID, USER_ID);
     });
 
     it("throws NotFoundException when nothing was deleted", async () => {
-      mockedLogRepo.deleteByIdAndUserId.mockResolvedValue(false);
-
-      await expect(deleteRecipeLogService("user-2", "log-1")).rejects.toThrow(
-        NotFoundException
-      );
+      logRepo.deleteByIdAndUserId.mockResolvedValue(false);
+      await expect(deleteRecipeLogService(OTHER_USER_ID, LOG_ID)).rejects.toThrow(NotFoundException);
     });
   });
 });

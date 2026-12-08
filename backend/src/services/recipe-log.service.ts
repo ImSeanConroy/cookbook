@@ -5,6 +5,18 @@ import type { RecipeLog } from "../common/interface/db.interface";
 import type { CreateRecipeLogInput, UpdateRecipeLogInput } from "../common/schema/recipe-log.schema";
 
 /**
+ * Treats a blank or whitespace-only note as "no note" so it is stored as NULL.
+ * `undefined` is kept so partial updates leave the column untouched.
+ */
+const normalizeNote = (
+  note: string | null | undefined
+): string | null | undefined => {
+  if (note === undefined || note === null) return note;
+  const trimmed = note.trim();
+  return trimmed === "" ? null : trimmed;
+};
+
+/**
  * Throws if the recipe does not exist, so callers get a 404 instead of a
  * foreign-key violation.
  */
@@ -32,7 +44,7 @@ export const createRecipeLogService = async (
 
   return await RecipeLogRepo.create(userId, recipeId, {
     ...data,
-    note: data.note,
+    note: normalizeNote(data.note) ?? null,
   });
 };
 
@@ -69,7 +81,7 @@ export const updateRecipeLogService = async (
 ): Promise<RecipeLog> => {
   const updated = await RecipeLogRepo.updateByIdAndUserId(logId, userId, {
     ...data,
-    note: data.note === undefined ? undefined : data.note,
+    note: normalizeNote(data.note),
   });
 
   if (!updated) {

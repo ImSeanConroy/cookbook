@@ -1,97 +1,64 @@
-import * as StepRepo from "../../src/repositories/step.repository";
-import { describe, it, expect, beforeEach, vi } from "vitest";
 import { query } from "../../src/common/config/database.config";
+import * as StepRepo from "../../src/repositories/step.repository";
+import { RECIPE_ID } from "../helpers/fixtures";
+import { getQueryCall } from "../helpers/sql";
 
-vi.mock("../../src/common/config/database.config", () => ({
-  query: vi.fn(),
-}));
-
-vi.mock("../../src/utils/to-camel-case", () => ({
-  toCamelCase: (rows: any[]) => rows,
-}));
+vi.mock("../../src/common/config/database.config", () => ({ query: vi.fn() }));
 
 const mockedQuery = vi.mocked(query);
+const step = { step_number: 1, instruction: "Boil water" };
 
 describe("Step Repository", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
-  const recipeId = "recipe-1";
-  const step = { step_number: 1, instruction: "Boil water" };
-  const mockRow = { ...step };
-  const mockRows = [
-    { step_number: 1, instruction: "Step 1" },
-    { step_number: 2, instruction: "Step 2" },
-  ];
-
   describe("create", () => {
-    it("should insert a step and return it", async () => {
-      mockedQuery.mockResolvedValue([mockRow]);
+    it("inserts the step and returns it", async () => {
+      mockedQuery.mockResolvedValue([step]);
 
-      const result = await StepRepo.create(recipeId, step);
-
-      expect(mockedQuery).toHaveBeenCalledTimes(1);
-      expect(result).toEqual(mockRow);
+      await expect(StepRepo.create(RECIPE_ID, step)).resolves.toEqual(step);
+      expect(getQueryCall(mockedQuery)).toEqual({
+        sql: "INSERT INTO steps (recipe_id, step_number, instruction) VALUES ($1, $2, $3) RETURNING step_number, instruction",
+        params: [RECIPE_ID, 1, "Boil water"],
+      });
     });
 
-    it("should throw if the database query fails", async () => {
+    it("propagates database errors", async () => {
       mockedQuery.mockRejectedValue(new Error("DB failure"));
-
-      await expect(StepRepo.create(recipeId, step)).rejects.toThrow("DB failure");
+      await expect(StepRepo.create(RECIPE_ID, step)).rejects.toThrow("DB failure");
     });
   });
 
   describe("findByRecipeId", () => {
-    it("should return steps for the given recipe", async () => {
-      mockedQuery.mockResolvedValue(mockRows);
+    it("returns steps ordered by step number", async () => {
+      const rows = [step, { step_number: 2, instruction: "Add pasta" }];
+      mockedQuery.mockResolvedValue(rows);
 
-      const result = await StepRepo.findByRecipeId(recipeId);
-
-      expect(mockedQuery).toHaveBeenCalledWith(
-        `SELECT step_number, instruction FROM steps WHERE recipe_id = $1 ORDER BY step_number ASC`,
-        [recipeId]
-      );
-      expect(result).toEqual(mockRows);
+      await expect(StepRepo.findByRecipeId(RECIPE_ID)).resolves.toEqual(rows);
+      expect(getQueryCall(mockedQuery)).toEqual({
+        sql: "SELECT step_number, instruction FROM steps WHERE recipe_id = $1 ORDER BY step_number ASC",
+        params: [RECIPE_ID],
+      });
     });
 
-    it("should return empty array if no steps found", async () => {
+    it("returns an empty array when there are none", async () => {
       mockedQuery.mockResolvedValue([]);
-
-      const result = await StepRepo.findByRecipeId(recipeId);
-
-      expect(result).toEqual([]);
-    });
-
-    it("should throw if the database query fails", async () => {
-      mockedQuery.mockRejectedValue(new Error("DB failure"));
-
-      await expect(StepRepo.findByRecipeId(recipeId)).rejects.toThrow("DB failure");
+      await expect(StepRepo.findByRecipeId(RECIPE_ID)).resolves.toEqual([]);
     });
   });
 
   describe("deleteByRecipeId", () => {
-    it("should delete steps and return deleted row if present", async () => {
-      mockedQuery.mockResolvedValue([mockRow]);
-
-      await StepRepo.deleteByRecipeId(recipeId);
-
-      expect(mockedQuery).toHaveBeenCalledWith(
-        `DELETE FROM steps WHERE recipe_id = $1`,
-        [recipeId]
-      );
-    });
-
-    it("should return null if no steps were deleted", async () => {
+    it("deletes all steps for the recipe", async () => {
       mockedQuery.mockResolvedValue([]);
 
-      await StepRepo.deleteByRecipeId(recipeId);
+      await StepRepo.deleteByRecipeId(RECIPE_ID);
+
+      expect(getQueryCall(mockedQuery)).toEqual({
+        sql: "DELETE FROM steps WHERE recipe_id = $1",
+        params: [RECIPE_ID],
+      });
     });
 
-    it("should throw if the database query fails", async () => {
+    it("propagates database errors", async () => {
       mockedQuery.mockRejectedValue(new Error("DB failure"));
-
-      await expect(StepRepo.deleteByRecipeId(recipeId)).rejects.toThrow("DB failure");
+      await expect(StepRepo.deleteByRecipeId(RECIPE_ID)).rejects.toThrow("DB failure");
     });
   });
 });

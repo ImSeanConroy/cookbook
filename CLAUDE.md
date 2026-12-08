@@ -14,6 +14,8 @@ It is a monorepo with two independent npm projects. There is no root `package.js
 
 **Backend:** Express 5, `pg` (no ORM), `node-pg-migrate` (SQL migrations), Zod v4, `@asteasolutions/zod-to-openapi` + `swagger-ui-express`, `better-auth`, winston + morgan logging, Vitest + supertest.
 
+**Frontend tests:** Vitest + jsdom + Testing Library (`@testing-library/react`, `user-event`, `jest-dom`).
+
 **Frontend:** React 19, react-router-dom 7, react-hook-form + Zod (`@hookform/resolvers`), `@tanstack/react-query` (server state), `@tanstack/react-table`, axios, `better-auth/react`, Tailwind CSS v4, shadcn/ui (new-york style, zinc, lucide icons), `radix-ui`.
 
 **Infra:** Docker Compose, Postgres 15, pgAdmin, nginx (frontend prod image). GitHub Actions: CI on PRs/pushes to `main`; release on `v*` tags builds multi-arch images to Docker Hub and creates a GitHub release from `CHANGELOG.md`.
@@ -83,6 +85,7 @@ npm run build          # tsc -p tsconfig.build.json → dist/
 npm run lint
 npm run test           # NODE_ENV=test vitest run   (CI uses: npm run test -- --coverage)
 npm run test:watch
+npm run typecheck      # tsc --noEmit, includes test files
 npm run swagger        # regenerate openapi.json
 npm run migrate:up | migrate:down | migrate:create <name>   # requires DATABASE_URL
 npm run seed
@@ -91,8 +94,9 @@ npm run seed
 Frontend (`cd frontend`):
 ```bash
 npm run dev            # Vite
-npm run build          # tsc -b && vite build (use as the type-check)
+npm run build          # tsc -b && vite build (use as the type-check; includes tests)
 npm run lint
+npm run test           # vitest run   (test:watch, test:coverage)
 ```
 
 Docker dev stack (from repo root):
@@ -103,10 +107,16 @@ docker compose -p cookbook --env-file docker/env/.env.dev -f docker/compose/dock
 
 ## Testing
 
-- Backend only: Vitest with globals and a node environment, and `test/**/*.test.ts` mirroring `src/`. `vitest.setup.ts` sets the `POSTGRES_*` env vars.
-- Tests are unit-level and mock lower layers: `vi.mock` the repository modules or `query`. Route tests mount the router on a bare Express app with supertest and mock the controllers. No test hits a real database.
-- The frontend has no tests. CI only lints it, so run `npm run build` to type-check.
-- **Current state (verified 2026-12-07):** `npm run test` fails 8 of 12 files. Causes: `SECRET` is not set in `vitest.setup.ts` (anything importing `lib/auth/auth.ts` crashes at load), tests import the removed `common/interface/recipe.interface` and `middleware/read-only.middleware`, and the SQL-string assertions in the step/ingredient repository tests are stale. Don't assume a red suite was caused by your change. Check against this baseline.
+**Backend** (`backend/test/`, mirrors `src/`): Vitest, node env, `mockReset: true` (mocks reset between tests, `vi.fn(impl)` keeps its impl). `vitest.setup.ts` sets `SECRET` and `POSTGRES_*`. No test hits a real database.
+- `test/helpers/`: `fixtures.ts` (`buildRecipeEntity`, `buildRecipeInput`, `buildRecipeLog`, ...), `sql.ts` (`getQueryCall` normalises whitespace, so assert on SQL without caring about indentation), `app.ts` (`createTestApp` mounts a router with the real `errorHandler`), `mock-auth.ts` (fake `requireAuth` that logs in as `USER_ID`; `rejectNextRequest()` gives a 401).
+- Repositories: mock `query` with a factory and assert SQL plus params. Services: factory-mock the repository modules. Routes: use the real router and controllers, mock the service module and `vi.mock("../../src/middleware/auth.middleware", () => import("../helpers/mock-auth"))`. This covers Zod validation, status codes and error mapping.
+- Vitest doesn't type-check, so run `npm run typecheck` too.
+
+**Frontend** (colocated `src/**/*.test.{ts,tsx}`): Vitest + jsdom + Testing Library, configured in `vite.config.ts` (`test.env` sets `VITE_BASE_URL`). `src/test/setup.ts` adds jest-dom and the jsdom polyfills Radix needs. `src/test/utils.tsx` provides `createTestQueryClient`, `createQueryWrapper` and `renderWithQueryClient`. `src/test/fixtures.ts` has the builders.
+- API functions: mock `apiClient` (`vi.mocked(apiClient, true)`) and keep the real `request`. Hooks and components: mock the `@/lib/api/*` module and use a real QueryClient. Mock `sonner` to assert toasts.
+- Test deps are pinned to versions that support Node 20 (CI): jsdom 26, jest-dom 6.
+
+**Current state (verified 2026-12-08):** backend 24 files / 227 tests pass, lint, typecheck and build are clean. Frontend 13 files / 109 tests pass, build is clean, lint has 0 errors (1 existing react-refresh warning). CI runs all of these.
 
 ## Rules for Claude
 
@@ -117,6 +127,6 @@ docker compose -p cookbook --env-file docker/env/.env.dev -f docker/compose/dock
 5. Make DB changes through a new migration file with both Up and Down sections.
 6. When adding or changing an endpoint: register it with `registry.registerPath`, import new files in `scripts/generate-openapi.ts`, and run `npm run swagger` so `openapi.json` stays in sync.
 7. Keep frontend and backend types in sync manually. There is no shared types package.
-8. Before finishing, run `npm run lint` (+ `npm run test` in backend, `npm run build` in frontend) for each project you touched, and report results honestly against the known baseline above.
+8. Before finishing, run `npm run lint` and `npm run test` for each project you touched, plus `npm run typecheck` (backend) and `npm run build` (frontend). Report results honestly against the baseline above.
 9. Don't edit generated files by hand (`openapi.json`, `components/ui/*` unless customising a shadcn component deliberately). Never commit `.env` files.
 10. Branches use `feature/<name>`. PRs target `main`. Add release notes to `CHANGELOG.md` under a `## <version>` heading (the release workflow parses it).
