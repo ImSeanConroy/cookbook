@@ -7,7 +7,7 @@ import {
 } from "@/components/ui/dialog";
 
 import { useModal } from "@/context/modal-context";
-import CreateRecipeForm from "@/components/forms/create-recipe-form";
+import RecipeForm from "@/components/forms/recipe-form";
 
 const CreateRecipeModal = () => {
   const { isOpen, onClose, type } = useModal();
@@ -24,7 +24,7 @@ const CreateRecipeModal = () => {
               done.
             </DialogDescription>
           </DialogHeader>
-          <CreateRecipeForm mode="create" />
+          <RecipeForm mode="create" />
         </div>
       </DialogContent>
     </Dialog>

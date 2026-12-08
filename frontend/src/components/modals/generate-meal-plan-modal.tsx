@@ -9,7 +9,7 @@ import {
 
 import { cookTime, cuisines, difficulties } from "@/components/table/filters";
 import { useModal } from "@/context/modal-context";
-import { useRecipeMutations } from "@/context/use-recipe-mutations";
+import { useGenerateMealPlan } from "@/hooks/queries/use-recipe-queries";
 import type {
   CookTimeFilterType,
   DifficultyLevelType,
@@ -66,7 +66,10 @@ const PORTION_PRESET_OPTIONS: Array<{
 
 const GenerateMealPlanModal = () => {
   const { isOpen, onClose, onOpen, type } = useModal();
-  const { generateMealPlan, isMutating, error } = useRecipeMutations();
+  const generateMealPlan = useGenerateMealPlan();
+  const isMutating = generateMealPlan.isPending;
+  const error = generateMealPlan.error?.message;
+  const resetMealPlanMutation = generateMealPlan.reset;
 
   const isModalOpen = isOpen && type === "generateMealPlan";
 
@@ -92,16 +95,17 @@ const GenerateMealPlanModal = () => {
       setSelectedCookTime([]);
       setPortionPreset("2x2");
       setMealPlan(null);
+      resetMealPlanMutation();
       return;
     }
-  }, [isModalOpen]);
+  }, [isModalOpen, resetMealPlanMutation]);
 
   const handleGenerate = async (event: React.FormEvent) => {
     event.preventDefault();
     setMealPlan(null);
 
     try {
-      const generated = await generateMealPlan({
+      const generated = await generateMealPlan.mutateAsync({
         cuisine: selectedCuisine,
         difficulty: selectedDifficulty,
         cookTime: selectedCookTime,
@@ -109,7 +113,7 @@ const GenerateMealPlanModal = () => {
       });
       setMealPlan(generated);
     } catch {
-      console.error("Error generating meal plan:", error);
+      // The error is shown in the modal via `error`.
     }
   };
 

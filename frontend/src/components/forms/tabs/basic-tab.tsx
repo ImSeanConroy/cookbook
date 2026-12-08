@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { TabsContent } from "@/components/ui/tabs";
 import type { UseFormReturn } from "react-hook-form";
-import type { RecipeFormValues } from "../create-recipe-form.schema";
+import type { RecipeFormValues } from "@/components/forms/recipe-form.schema";
 
 type BasicTabProps = {
   form: UseFormReturn<RecipeFormValues>;

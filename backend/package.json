@@ -16,7 +16,7 @@
     "test:ui": "vitest --ui",
     "seed": "ts-node src/seeders/recipe.seeder.ts",
     "seed:local": "ts-node src/seeders/recipe.local.seeder.ts",
-    "openapi": "npx tsx src/scripts/generate-openapi.ts"
+    "swagger": "npx tsx src/scripts/generate-openapi.ts"
   },
   "author": "Sean Conroy",
   "license": "MIT",

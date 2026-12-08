@@ -23,7 +23,7 @@ import {
   mealTypes,
 } from "../../table/filters";
 import MultiSelectCommand from "../fields/multi-select-command";
-import type { RecipeFormValues } from "../create-recipe-form.schema";
+import type { RecipeFormValues } from "@/components/forms/recipe-form.schema";
 
 type MetaTabProps = {
   form: UseFormReturn<RecipeFormValues>;

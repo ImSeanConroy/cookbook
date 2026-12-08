@@ -12,8 +12,8 @@ import {
   formatFieldLabel,
   nutritionFields,
   nutritionInputConfig,
-} from "../create-recipe-form.constants";
-import type { RecipeFormValues } from "../create-recipe-form.schema";
+} from "../recipe-form.constants";
+import type { RecipeFormValues } from "@/components/forms/recipe-form.schema";
 
 type NutritionTabProps = {
   form: UseFormReturn<RecipeFormValues>;

@@ -36,7 +36,7 @@
     },
     {
       "name": "Cooking History",
-      "description": "Create, retrieve, and delete cooking history logs, ratings, and notes."
+      "description": "Create, retrieve, and delete cooking history logs and notes."
     },
     {
       "name": "Authentication",
@@ -769,6 +769,10 @@
           "metadata"
         ]
       },
+      "RecipeLogId": {
+        "type": "string",
+        "format": "uuid"
+      },
       "CookingResult": {
         "type": "string",
         "enum": [
@@ -793,19 +797,11 @@
               "string",
               "null"
             ],
+            "maxLength": 2000,
             "default": null
           },
           "cooking_result": {
             "$ref": "#/components/schemas/CookingResult"
-          },
-          "rating": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "minimum": 1,
-            "maximum": 5,
-            "default": null
           }
         }
       },
@@ -816,20 +812,49 @@
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "maxLength": 2000
           },
           "cooking_result": {
             "$ref": "#/components/schemas/CookingResult"
-          },
-          "rating": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "minimum": 1,
-            "maximum": 5
           }
         }
+      },
+      "RecipeLog": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "recipeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cookingResult": {
+            "$ref": "#/components/schemas/CookingResult"
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "userId",
+          "recipeId",
+          "note",
+          "cookingResult",
+          "createdAt"
+        ]
       },
       "AuthUser": {
         "type": "object",
@@ -1026,49 +1051,6 @@
           "created_at"
         ]
       },
-      "Cooking History": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "user_id": {
-            "type": "string"
-          },
-          "recipe_id": {
-            "type": "string"
-          },
-          "note": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "cooking_result": {
-            "$ref": "#/components/schemas/CookingResult"
-          },
-          "rating": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "minimum": 1,
-            "maximum": 5
-          },
-          "created_at": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "user_id",
-          "recipe_id",
-          "note",
-          "cooking_result",
-          "rating",
-          "created_at"
-        ]
-      },
       "RecipeListMeta": {
         "type": "object",
         "properties": {
@@ -1221,9 +1203,9 @@
         }
       }
     },
-    "/cooking-history/{id}": {
-      "post": {
-        "summary": "Create a new recipe log",
+    "/cooking-history/recipe/{recipeId}": {
+      "get": {
+        "summary": "List the authenticated user's logs for a recipe, newest first",
         "tags": [
           "Cooking History"
         ],
@@ -1231,10 +1213,63 @@
           {
             "schema": {
               "type": "string",
-              "minLength": 1
+              "format": "uuid"
             },
             "required": true,
-            "name": "id",
+            "name": "recipeId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Recipe logs fetched successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "recipeLogs": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/RecipeLog"
+                      }
+                    }
+                  },
+                  "required": [
+                    "message",
+                    "recipeLogs"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "404": {
+            "description": "Recipe not found"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create a new log for a recipe",
+        "tags": [
+          "Cooking History"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "recipeId",
             "in": "path"
           }
         ],
@@ -1249,7 +1284,7 @@
           }
         },
         "responses": {
-          "200": {
+          "201": {
             "description": "Recipe log created successfully",
             "content": {
               "application/json": {
@@ -1260,7 +1295,7 @@
                       "type": "string"
                     },
                     "recipeLog": {
-                      "$ref": "#/components/schemas/Cooking History"
+                      "$ref": "#/components/schemas/RecipeLog"
                     }
                   },
                   "required": [
@@ -1270,28 +1305,48 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "404": {
+            "description": "Recipe not found"
           }
         }
-      },
-      "get": {
-        "summary": "Get a recipe log by recipe ID for the authenticated user",
+      }
+    },
+    "/cooking-history/{logId}": {
+      "patch": {
+        "summary": "Update one of the authenticated user's recipe logs",
         "tags": [
           "Cooking History"
         ],
         "parameters": [
           {
             "schema": {
-              "type": "string",
-              "minLength": 1
+              "$ref": "#/components/schemas/RecipeLogId"
             },
             "required": true,
-            "name": "id",
+            "name": "logId",
             "in": "path"
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRecipeLogInput"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
-            "description": "Recipe log fetched successfully",
+            "description": "Recipe log updated successfully",
             "content": {
               "application/json": {
                 "schema": {
@@ -1301,17 +1356,7 @@
                       "type": "string"
                     },
                     "recipeLog": {
-                      "allOf": [
-                        {
-                          "$ref": "#/components/schemas/Cooking History"
-                        },
-                        {
-                          "type": [
-                            "object",
-                            "null"
-                          ]
-                        }
-                      ]
+                      "$ref": "#/components/schemas/RecipeLog"
                     }
                   },
                   "required": [
@@ -1321,22 +1366,30 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "404": {
+            "description": "Recipe log not found"
           }
         }
       },
       "delete": {
-        "summary": "Delete a recipe log by ID",
+        "summary": "Delete one of the authenticated user's recipe logs",
         "tags": [
           "Cooking History"
         ],
         "parameters": [
           {
             "schema": {
-              "type": "string",
-              "minLength": 1
+              "$ref": "#/components/schemas/RecipeLogId"
             },
             "required": true,
-            "name": "id",
+            "name": "logId",
             "in": "path"
           }
         ],
@@ -1350,6 +1403,15 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "404": {
+            "description": "Recipe log not found"
           }
         }
       }
@@ -1716,7 +1778,7 @@
         }
       }
     },
-    "/api/auth/sign-up/email": {
+    "/auth/sign-up/email": {
       "post": {
         "summary": "Register a new user with email and password",
         "tags": [
@@ -1760,7 +1822,7 @@
         }
       }
     },
-    "/api/auth/sign-in/email": {
+    "/auth/sign-in/email": {
       "post": {
         "summary": "Sign in with email and password",
         "tags": [
@@ -1811,7 +1873,7 @@
         }
       }
     },
-    "/api/auth/sign-out": {
+    "/auth/sign-out": {
       "post": {
         "summary": "Sign out the current session",
         "tags": [
@@ -1831,7 +1893,7 @@
         }
       }
     },
-    "/api/auth/get-session": {
+    "/auth/get-session": {
       "get": {
         "summary": "Get the current active session and user",
         "tags": [

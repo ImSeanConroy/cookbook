@@ -15,12 +15,11 @@ export interface Bookmark {
 
 export interface RecipeLog {
   id: string;
-  user_id: string;
-  recipe_id: string;
+  userId: string;
+  recipeId: string;
   note: string | null;
-  cooking_result: CookingResult;
-  rating: number | null;
-  created_at: Date;
+  cookingResult: CookingResult;
+  createdAt: Date;
 }
 
 export interface Step {

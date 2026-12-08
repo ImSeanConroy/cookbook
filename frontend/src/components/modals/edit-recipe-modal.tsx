@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
 import { AlertCircle, Loader2 } from "lucide-react";
 
 import {
@@ -10,14 +10,14 @@ import {
 } from "@/components/ui/dialog";
 
 import { useModal } from "@/context/modal-context";
-import CreateRecipeForm from "@/components/forms/create-recipe-form";
-import { config } from "@/config";
+import { useRecipe } from "@/hooks/queries/use-recipe-queries";
 import type { RecipeType } from "@/types/recipe";
 import InfoState from "@/components/other/info-state";
-import type { RecipeFormValues } from "@/components/forms/create-recipe-form.schema";
+import type { RecipeFormValues } from "@/components/forms/recipe-form.schema";
+import RecipeForm from "../forms/recipe-form";
 
 const toDifficultyValue = (
-  difficulty: RecipeType["meta"]["difficulty"],
+  difficulty: RecipeType["meta"]["difficulty"]
 ): RecipeFormValues["difficulty"] => {
   if (difficulty === "advanced") return "advanced";
   if (difficulty === "beginner") return "beginner";
@@ -57,53 +57,15 @@ const EditRecipeModal = () => {
   const isModelOpen = isOpen && type === "editRecipe";
   const recipeId = data?.recipeId;
 
-  const [initialValues, setInitialValues] = useState<RecipeFormValues | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [error, setError] = useState<string | null>(null);
+  const { data: recipe, isPending, error } = useRecipe(
+    isModelOpen ? recipeId : undefined
+  );
 
-  useEffect(() => {
-    if (!isModelOpen || !recipeId) {
-      setInitialValues(null);
-      setError(null);
-      setIsLoading(false);
-      return;
-    }
-
-    const controller = new AbortController();
-
-    const fetchRecipeForEdit = async () => {
-      setIsLoading(true);
-      setError(null);
-
-      try {
-        const res = await fetch(`${config.BASE_URL}/api/recipe/${recipeId}`, {
-          credentials: "include",
-          signal: controller.signal,
-        });
-
-        if (!res.ok) {
-          throw new Error("We could not load this recipe. Please try again.");
-        }
-
-        const json = await res.json();
-        setInitialValues(toFormValues(json.recipe));
-      } catch (err: unknown) {
-        const isAbortError = err instanceof Error && err.name === "AbortError";
-        if (!isAbortError) {
-          const message =
-            err instanceof Error ? err.message : "Something went wrong. Please try again.";
-          setError(message);
-          setInitialValues(null);
-        }
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    void fetchRecipeForEdit();
-
-    return () => controller.abort();
-  }, [isModelOpen, recipeId]);
+  // Memoised so the form isn't reset on every render.
+  const initialValues = useMemo(
+    () => (recipe ? toFormValues(recipe) : null),
+    [recipe]
+  );
 
   return (
     <Dialog open={isModelOpen} onOpenChange={onClose}>
@@ -117,7 +79,7 @@ const EditRecipeModal = () => {
             </DialogDescription>
           </DialogHeader>
 
-          {isLoading && (
+          {isPending && (
             <InfoState
               title="Loading recipe..."
               description="Please wait while we load the recipe for editing."
@@ -125,16 +87,20 @@ const EditRecipeModal = () => {
             />
           )}
 
-          {!isLoading && error && (
+          {error && (
             <InfoState
               title="Failed to load recipe"
-              description={error}
+              description={error.message}
               Icon={AlertCircle}
             />
           )}
 
-          {!isLoading && !error && initialValues && (
-            <CreateRecipeForm mode="update" initialValues={initialValues} />
+          {initialValues && (
+            <RecipeForm
+              key={recipeId}
+              mode="update"
+              initialValues={initialValues}
+            />
           )}
         </div>
       </DialogContent>

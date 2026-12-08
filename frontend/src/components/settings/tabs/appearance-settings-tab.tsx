@@ -22,18 +22,32 @@ const ThemePreview = ({ mode }: { mode: "light" | "dark" | "split" }) => {
   }
 
   const renderHalf = (s: typeof light, style?: React.CSSProperties) => (
-    <div className="absolute inset-0 flex " style={style}>
-      <div className={cn("w-1/3 space-y-1.5 p-1.5 border-r-2", s.sidebar)}>
-        <div className={cn("h-1 w-3/4 rounded-full", s.bar)} />
-        <div className={cn("h-1 w-full rounded-full", s.text)} />
-        <div className={cn("h-1 w-full rounded-full", s.text)} />
-        <div className={cn("h-1 w-2/3 rounded-full", s.text)} />
-      </div>
+    <div className="absolute inset-0 flex flex-col" style={style}>
       <div className={cn("flex-1 space-y-1.5 p-2", s.bg)}>
-        <div className={cn("h-1.5 w-1/2 rounded-full", s.bar)} />
+        <div className="flex flex-row justify-between">
+          <div className={cn("h-1.5 w-1/5 rounded-full", s.bar)} />
+          <div className={cn("h-1.5 w-1/3 rounded-full", s.bar)} />
+        </div>
         <div className={cn("h-1 w-full rounded-full", s.text)} />
-        <div className={cn("h-1 w-5/6 rounded-full", s.text)} />
-        <div className={cn("h-6 rounded", s.accent)} />
+      </div>
+
+      <div className={cn("flex flex-row gap-2 p-2", s.bg)}>
+        <div className={cn("flex-1 space-y-1.5", s.bg)}>
+          <div className={cn("h-4 rounded", s.accent)} />
+          <div className={cn("h-4 rounded", s.accent)} />
+        </div>
+        <div className={cn("flex-1 space-y-1.5", s.bg)}>
+          <div className={cn("h-4 rounded", s.accent)} />
+          <div className={cn("h-4 rounded", s.accent)} />
+        </div>
+        <div className={cn("flex-1 space-y-1.5", s.bg)}>
+          <div className={cn("h-4 rounded", s.accent)} />
+          <div className={cn("h-4 rounded", s.accent)} />
+        </div>
+        <div className={cn("flex-1 space-y-1.5", s.bg)}>
+          <div className={cn("h-4 rounded", s.accent)} />
+          <div className={cn("h-4 rounded", s.accent)} />
+        </div>
       </div>
     </div>
   )

@@ -11,11 +11,14 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 
 import { useModal } from "@/context/modal-context";
-import { useRecipeMutations } from "@/context/use-recipe-mutations";
+import { useDeleteRecipe } from "@/hooks/queries/use-recipe-queries";
+import { useRecipeModal } from "@/context/recipe-modal-context";
 
 const DeleteRecipeModal = () => {
   const { isOpen, onClose, type, data } = useModal();
-  const { deleteRecipe, isMutating } = useRecipeMutations();
+  const deleteRecipe = useDeleteRecipe();
+  const isMutating = deleteRecipe.isPending;
+  const recipeModal = useRecipeModal();
   const isModelOpen = isOpen && type === "deleteRecipe";
 
   const recipe = data?.recipeId;
@@ -24,8 +27,12 @@ const DeleteRecipeModal = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await deleteRecipe(recipe);
+      await deleteRecipe.mutateAsync(recipe);
       onClose();
+      // Close the recipe view if it was showing the deleted recipe.
+      if (recipeModal.isOpen && recipeModal.data?.recipeId === recipe) {
+        recipeModal.onClose();
+      }
     } catch (error) {
       console.error("Error deleting task:", error);
     }

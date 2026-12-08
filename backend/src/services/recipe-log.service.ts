@@ -1,51 +1,98 @@
 import * as RecipeLogRepo from "../repositories/recipe-log.repository";
+import * as RecipeRepo from "../repositories/recipe.repository";
 import { NotFoundException } from "../utils/app-error";
 import type { RecipeLog } from "../common/interface/db.interface";
-import type { CreateRecipeLogInput } from "../common/schema/recipe-log.schema";
+import type { CreateRecipeLogInput, UpdateRecipeLogInput } from "../common/schema/recipe-log.schema";
+
+/**
+ * Throws if the recipe does not exist, so callers get a 404 instead of a
+ * foreign-key violation.
+ */
+const assertRecipeExists = async (recipeId: string): Promise<void> => {
+  if (!(await RecipeRepo.existsById(recipeId))) {
+    throw new NotFoundException("Recipe not found");
+  }
+};
 
 /**
  * Creates a new recipe log for an authenticated user and recipe.
  *
  * @param userId - The ID of the user creating the recipe log
  * @param recipeId - The ID of the recipe being logged
- * @returns The created bookmark object
+ * @param data - The log details
+ * @returns The created recipe log
+ * @throws NotFoundException if the recipe does not exist
  */
 export const createRecipeLogService = async (
   userId: string,
   recipeId: string,
   data: CreateRecipeLogInput
 ): Promise<RecipeLog> => {
-  return await RecipeLogRepo.create(userId, recipeId, data);
+  await assertRecipeExists(recipeId);
+
+  return await RecipeLogRepo.create(userId, recipeId, {
+    ...data,
+    note: data.note,
+  });
 };
 
 /**
- * Gets recipe logs for an authenticated user and recipe.
+ * Gets all recipe logs for an authenticated user and recipe, newest first.
  *
- * @param userId - The ID of the user creating the recipe log
- * @param recipeId - The ID of the recipe being logged
- * @returns The created bookmark object
+ * @param userId - The ID of the user
+ * @param recipeId - The ID of the recipe
+ * @returns The user's logs for the recipe (empty if none)
+ * @throws NotFoundException if the recipe does not exist
  */
-export const getRecipeLogByIdService = async (
+export const getRecipeLogsByRecipeIdService = async (
   userId: string,
   recipeId: string
-): Promise<RecipeLog | null> => {
+): Promise<RecipeLog[]> => {
+  await assertRecipeExists(recipeId);
+
   return await RecipeLogRepo.findByUserAndRecipeId(userId, recipeId);
 };
 
 /**
- * Deletes an existing recipe log by user ID and recipe ID.
+ * Updates an existing recipe log owned by the authenticated user.
+ *
+ * @param userId - The ID of the user updating the recipe log
+ * @param logId - The ID of the recipe log entry
+ * @param data - The fields to update
+ * @returns The updated recipe log
+ * @throws NotFoundException if the log does not exist or belongs to another user
+ */
+export const updateRecipeLogService = async (
+  userId: string,
+  logId: string,
+  data: UpdateRecipeLogInput
+): Promise<RecipeLog> => {
+  const updated = await RecipeLogRepo.updateByIdAndUserId(logId, userId, {
+    ...data,
+    note: data.note === undefined ? undefined : data.note,
+  });
+
+  if (!updated) {
+    throw new NotFoundException("Recipe log not found");
+  }
+
+  return updated;
+};
+
+/**
+ * Deletes a recipe log owned by the authenticated user.
  *
  * @param userId - The ID of the user removing the recipe log
- * @param recipeId - The ID of the recipe
- * @throws NotFoundException if the recipe log does not exist
+ * @param logId - The ID of the recipe log entry
+ * @throws NotFoundException if the log does not exist or belongs to another user
  */
 export const deleteRecipeLogService = async (
   userId: string,
-  recipeId: string
+  logId: string
 ): Promise<void> => {
-  const existing = await RecipeLogRepo.findByUserAndRecipeId(userId, recipeId);
-  if (!existing) {
+  const deleted = await RecipeLogRepo.deleteByIdAndUserId(logId, userId);
+
+  if (!deleted) {
     throw new NotFoundException("Recipe log not found");
   }
-  await RecipeLogRepo.deleteByUserAndRecipeId(userId, recipeId);
 };

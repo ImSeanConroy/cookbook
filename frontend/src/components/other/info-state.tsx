@@ -14,6 +14,7 @@ interface InfoStatePrope {
   description?: string;
   Icon?: React.ComponentType<{ className?: string }>;
   spinner?: boolean;
+  fullScreen?: boolean
 }
 
 const InfoState = ({
@@ -21,9 +22,10 @@ const InfoState = ({
   description = "No results match your current filters. Try changing your filters or search term.",
   Icon = Utensils,
   spinner = false,
+  fullScreen = true,
 }: InfoStatePrope) => {
   return (
-    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4">
+    <div className={cn("flex flex-col items-center justify-center gap-4", fullScreen && "min-h-[60vh]")}>
       <Empty>
         <EmptyHeader>
           <EmptyMedia variant="icon">

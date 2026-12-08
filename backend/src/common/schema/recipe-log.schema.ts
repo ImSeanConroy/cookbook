@@ -2,26 +2,42 @@ import { z } from "zod";
 import { registry } from "../../lib/openapi";
 import { COOKING_RESULTS } from "../constants/recipe.constants";
 
+export const recipeLogIdSchema = registry.register("RecipeLogId", z.uuid());
+
+export const recipeLogRecipeIdSchema = z.uuid();
+
 export const cookingResultSchema = registry.register(
   "CookingResult",
   z.enum(COOKING_RESULTS)
 );
 
+const noteSchema = z.string().trim().max(2000).nullable();
+
 export const createRecipeLogSchema = registry.register(
   "CreateRecipeLogInput",
   z.object({
-    note: z.string().trim().nullable().optional().default(null),
+    note: noteSchema.optional().default(null),
     cooking_result: cookingResultSchema.default("success"),
-    rating: z.number().int().min(1).max(5).nullable().optional().default(null),
   })
 );
 
 export const updateRecipeLogSchema = registry.register(
   "UpdateRecipeLogInput",
   z.object({
-    note: z.string().trim().nullable().optional(),
+    note: noteSchema.optional(),
     cooking_result: cookingResultSchema.optional(),
-    rating: z.number().int().min(1).max(5).nullable().optional(),
+  })
+);
+
+export const recipeLogResponseSchema = registry.register(
+  "RecipeLog",
+  z.object({
+    id: z.uuid(),
+    userId: z.string(),
+    recipeId: z.uuid(),
+    note: z.string().nullable(),
+    cookingResult: cookingResultSchema,
+    createdAt: z.string(),
   })
 );
 

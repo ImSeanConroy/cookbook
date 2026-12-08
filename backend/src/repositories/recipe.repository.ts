@@ -511,6 +511,17 @@ export const update = async (
 };
 
 /**
+ * Checks whether a recipe with the given ID exists.
+ *
+ * @param id - Recipe ID
+ * @returns true if the recipe exists
+ */
+export const existsById = async (id: string): Promise<boolean> => {
+  const res = await query("SELECT 1 FROM recipes WHERE id = $1", [id]);
+  return res.length > 0;
+};
+
+/**
  * Deletes a recipe by its ID.
  *
  * @param id - Recipe ID

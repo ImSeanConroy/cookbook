@@ -3,7 +3,7 @@ import { TabsContent } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { X } from "lucide-react";
 import type { UseFormReturn } from "react-hook-form";
-import type { RecipeFormValues } from "../create-recipe-form.schema";
+import type { RecipeFormValues } from "@/components/forms/recipe-form.schema";
 
 type StepsTabProps = {
   form: UseFormReturn<RecipeFormValues>;

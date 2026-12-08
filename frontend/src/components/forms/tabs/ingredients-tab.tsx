@@ -10,8 +10,8 @@ import {
 import { TabsContent } from "@/components/ui/tabs";
 import { X } from "lucide-react";
 import type { UseFormReturn } from "react-hook-form";
-import { ingredientUnits } from "../create-recipe-form.constants";
-import type { RecipeFormValues } from "../create-recipe-form.schema";
+import { ingredientUnits } from "@/components/forms/recipe-form.constants";
+import type { RecipeFormValues } from "@/components/forms/recipe-form.schema";
 
 type IngredientsTabProps = {
   form: UseFormReturn<RecipeFormValues>;

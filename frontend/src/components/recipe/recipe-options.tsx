@@ -34,7 +34,7 @@ const RecipeOptions = ({ recipeId, recipeTitle, borderHidden }: RecipeOptionsPro
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
                 <Button
-                    variant={borderHidden ? "ghost" : "outline"}
+                    variant={borderHidden ? "ghost" : "default"}
                     size="sm"
                     className="data-[state=open]:bg-muted size-8 cursor-pointer"
                 >
