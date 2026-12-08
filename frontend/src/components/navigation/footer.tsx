@@ -1,5 +1,5 @@
 
-import { AUTH_ROUTES, PROTECTED_ROUTES } from "@/routes/common/route-paths";
+import { PROTECTED_ROUTES } from "@/routes/common/route-paths";
 import { Link } from "react-router-dom";
 
 interface FooterProps {

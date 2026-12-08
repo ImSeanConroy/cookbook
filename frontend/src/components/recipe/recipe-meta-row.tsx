@@ -1,7 +1,6 @@
 
 import {
     ChefHat,
-    Users,
     Clock,
     Gauge,
 } from "lucide-react";

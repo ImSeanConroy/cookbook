@@ -62,6 +62,7 @@ export interface RecipeSummaryType {
   calories: number;
   
   imageUrl: string;
+  bookmarked: boolean;
   
   createdAt: string;
 }
