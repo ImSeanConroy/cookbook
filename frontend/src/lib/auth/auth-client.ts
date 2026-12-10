@@ -3,7 +3,7 @@ import { inferAdditionalFields } from "better-auth/client/plugins";
 import { config } from "@/config"
 
 export const authClient = createAuthClient({
-  baseURL: config.BACKEND_URL,
+  baseURL: config.BASE_URL,
   plugins: [
     inferAdditionalFields({
       user: {

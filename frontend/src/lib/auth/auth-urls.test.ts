@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 import { toFrontendUrl } from "@/lib/auth/auth-urls";
 
 describe("toFrontendUrl", () => {
-  it("resolves a path against the frontend URL", () => {
-    expect(toFrontendUrl("/reset-password")).toBe("http://localhost:5173/reset-password");
+  const origin = window.location.origin;
+
+  it("resolves a path against the current frontend origin", () => {
+    expect(toFrontendUrl("/reset-password")).toBe(`${origin}/reset-password`);
   });
 
   it("strips stray newlines and whitespace from the path", () => {
-    expect(toFrontendUrl(" /login\n")).toBe("http://localhost:5173/login");
+    expect(toFrontendUrl(" /login\n")).toBe(`${origin}/login`);
   });
 });
